@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="tp_accent">#D46644</color>
+    <color name="tp_accent_dark">#E67E5D</color>
+    <color name="tp_dark_bg">#16131A</color>
+    <color name="tp_light_bg">#EAE0D2</color>
+    <color name="tp_text_light">#F7F1EA</color>
+    <color name="tp_text_muted">#A6988D</color>
+</resources>

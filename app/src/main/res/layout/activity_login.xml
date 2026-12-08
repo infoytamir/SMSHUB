@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/tp_dark_bg"
+    android:gravity="center"
+    android:orientation="vertical"
+    android:padding="28dp">
+
+    <ImageView
+        android:layout_width="82dp"
+        android:layout_height="82dp"
+        android:contentDescription="@string/app_name"
+        android:scaleType="fitCenter"
+        android:src="@mipmap/ic_launcher_dark" />
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
+        android:letterSpacing="0.06"
+        android:text="@string/app_name"
+        android:textColor="@color/tp_text_light"
+        android:textSize="23sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="5dp"
+        android:letterSpacing="0.12"
+        android:text="@string/app_tagline"
+        android:textColor="@color/tp_text_muted"
+        android:textSize="10.5sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/login_title"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="34dp"
+        android:text="@string/login_title"
+        android:textColor="@color/tp_text_light"
+        android:textSize="19sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:gravity="center"
+        android:text="@string/login_subtitle"
+        android:textColor="@color/tp_text_muted"
+        android:textSize="13.5sp" />
+
+    <!-- The 6-digit pairing code -->
+    <TextView
+        android:id="@+id/login_code"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="22dp"
+        android:fontFamily="monospace"
+        android:letterSpacing="0.14"
+        android:text="@string/login_code_pending"
+        android:textColor="@color/tp_accent_dark"
+        android:textSize="34sp"
+        android:textStyle="bold" />
+
+    <ProgressBar
+        android:id="@+id/login_progress"
+        android:layout_width="26dp"
+        android:layout_height="26dp"
+        android:layout_marginTop="14dp"
+        android:indeterminateTint="@color/tp_accent_dark" />
+
+    <TextView
+        android:id="@+id/login_status"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="14dp"
+        android:gravity="center"
+        android:text="@string/login_connecting"
+        android:textColor="@color/tp_text_muted"
+        android:textSize="13sp" />
+
+    <Button
+        android:id="@+id/login_open_bot"
+        android:layout_width="wrap_content"
+        android:layout_height="44dp"
+        android:layout_marginTop="22dp"
+        android:backgroundTint="@color/tp_accent"
+        android:enabled="false"
+        android:paddingHorizontal="28dp"
+        android:text="@string/login_open_bot"
+        android:textAllCaps="false"
+        android:textColor="@color/tp_text_light"
+        android:textStyle="bold" />
+
+    <Button
+        android:id="@+id/login_retry"
+        android:layout_width="wrap_content"
+        android:layout_height="44dp"
+        android:layout_marginTop="12dp"
+        android:backgroundTint="@color/tp_accent_dark"
+        android:paddingHorizontal="28dp"
+        android:text="@string/login_retry"
+        android:textAllCaps="false"
+        android:textColor="@color/tp_text_light"
+        android:textStyle="bold"
+        android:visibility="gone" />
+</LinearLayout>
