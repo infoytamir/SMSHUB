@@ -85,10 +85,7 @@ class PortalKeepAliveService : Service() {
 
         /** Stops the keep-alive service. */
         fun stop(context: Context) {
-            ContextCompat.stopService(
-                context,
-                Intent(context, PortalKeepAliveService::class.java)
-            )
+            context.stopService(Intent(context, PortalKeepAliveService::class.java))
         }
     }
 }
