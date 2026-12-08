@@ -1,0 +1,120 @@
+package com.telepulse.portal
+
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.content.Intent
+import android.graphics.Color
+import android.net.Uri
+import android.view.View
+import android.view.ViewGroup
+import android.widget.TextView
+import android.widget.Toast
+import androidx.core.content.ContextCompat
+import org.json.JSONObject
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+/** Shared, dependency-free helpers for the native screens. */
+object Ui {
+
+    fun dp(context: Context, value: Int): Int =
+        (value * context.resources.displayMetrics.density + 0.5f).toInt()
+
+    fun toast(context: Context, message: String) {
+        Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+    }
+
+    /** Copies [text] to the clipboard and shows a short confirmation. */
+    fun copy(context: Context, text: String, label: String = "Copied") {
+        if (text.isBlank()) return
+        val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+        cm?.setPrimaryClip(ClipData.newPlainText(label, text))
+        toast(context, "$label: $text")
+    }
+
+    /** Opens an http(s) or tg:// URL in whichever app can handle it. */
+    fun openUrl(context: Context, url: String) {
+        if (url.isBlank()) return
+        try {
+            val intent = if (url.startsWith("tg:") || url.startsWith("http")) {
+                Intent(Intent.ACTION_VIEW, Uri.parse(url))
+            } else {
+                Intent(Intent.ACTION_VIEW, Uri.parse("https://$url"))
+            }
+            context.startActivity(intent)
+        } catch (t: Throwable) {
+            toast(context, "No app can open this link")
+        }
+    }
+
+    /** "$" + fixed decimals, using the configured symbol when present. */
+    fun money(symbol: String, value: Double, decimals: Int = 4): String {
+        val sym = symbol.ifBlank { "$" }
+        return sym + String.format(Locale.US, "%.${decimals}f", value)
+    }
+
+    /** 1733500000.0 -> "10h", "3m", "2d" (compact, for list rows). */
+    fun ageShort(epochSeconds: Double): String {
+        if (epochSeconds <= 0.0) return "—"
+        val now = System.currentTimeMillis() / 1000.0
+        val diff = (now - epochSeconds).coerceAtLeast(0.0).toLong()
+        return when {
+            diff < 60 -> "${diff}s"
+            diff < 3600 -> "${diff / 60}m"
+            diff < 86_400 -> "${diff / 3600}h"
+            else -> "${diff / 86_400}d"
+        }
+    }
+
+    /** 1733500000.0 -> "08 Dec" (for payment rows). */
+    fun dateShort(epochSeconds: Double): String {
+        if (epochSeconds <= 0.0) return "—"
+        return SimpleDateFormat("dd MMM", Locale.US).format(Date((epochSeconds * 1000).toLong()))
+    }
+
+    /** 200 -> "0.02" (muted rate format used across the app). */
+    fun rate(value: Double): String = "+$" + String.format(Locale.US, "%.4f", value)
+
+    fun inflate(context: Context, layout: Int, parent: ViewGroup?): View =
+        android.view.LayoutInflater.from(context).inflate(layout, parent, false)
+
+    /**
+     * Parses a color literal like "#E8794A" safely; returns [fallback] when the
+     * string is missing or malformed.
+     */
+    fun color(value: String?, fallback: Int): Int {
+        if (value.isNullOrBlank()) return fallback
+        return try {
+            Color.parseColor(value)
+        } catch (t: Throwable) {
+            fallback
+        }
+    }
+
+    /**
+     * Builds a small rounded "code chip" TextView used for OTP codes, tinted
+     * for the live/expired state.
+     */
+    fun codeChip(context: Context, code: String, live: Boolean): TextView {
+        val tv = TextView(context)
+        tv.text = code
+        tv.textSize = 15f
+        tv.setPadding(dp(context, 12), dp(context, 6), dp(context, 12), dp(context, 6))
+        tv.letterSpacing = 0.15f
+        tv.typeface = android.graphics.Typeface.DEFAULT_BOLD
+        if (live) {
+            tv.setTextColor(Color.parseColor("#4CC38A"))
+            tv.background = ContextCompat.getDrawable(context, R.drawable.bg_chip_code)
+        } else {
+            tv.setTextColor(Color.parseColor("#A6988D"))
+            tv.background = ContextCompat.getDrawable(context, R.drawable.bg_pill)
+        }
+        return tv
+    }
+
+    /** Convenience: `obj.optString` with a trimmed fallback. */
+    fun text(o: JSONObject?, key: String, fallback: String = ""): String =
+        o?.optString(key, fallback) ?: fallback
+}

@@ -24,7 +24,7 @@
         tools:targetApi="q">
 
         <!-- Pairing screen: must be launchable so a signed-out user lands here
-             instead of a WebView that can only show "Open this app from
+             instead of a native screen that can only show "Open this app from
              Telegram". Launcher aliases below target MainActivity.
 
              `noHistory` must stay FALSE: the user leaves this screen for

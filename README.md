@@ -1,14 +1,25 @@
-# SMS HUB (TelePulse Portal shell)
+# SMS HUB (native)
 
-Reconstructed, buildable source for `SMS_HUB_v1.0.3.apk`
-(`com.nmzone.smshub`). This is a **thin WebView portal shell** — the actual UI
-and business logic live in a remote web app; the native layer only provides the
-JS bridge, notifications, keep-alive service and a self-updater.
+Buildable Android source for the **SMS HUB** app (`com.nmzone.smshub`),
+reconstructing the screens of `SMS_HUB_v1.0.3.apk` as a **fully native UI**.
 
-> Reconstructed by static analysis of the shipped APK (DEX disassembly, binary
-> XML + `resources.arsc` decoding). Class/field names in the original were
-> R8-obfuscated; here they use readable names. Behaviour was reproduced as
-> closely as the bytecode allowed.
+The original `SMS_HUB_v1.0.3.apk` was a thin WebView shell that loaded a remote
+portal (`https://app.bot.ajkslrdjla.fyi`). That domain is dead, so the shell has
+been replaced by real Android screens. The app now talks **directly** to the
+owner's mini-app JSON endpoint (`https://dracosms.com/api.php`):
+
+| Screen | What it shows |
+|---|---|
+| **Get Number** | balance, service/country pickers, prefix, quantity, your active numbers + incoming OTPs |
+| **History** | last 24 h of OTPs with filter + CSV export |
+| **Payment** | earned / pending / paid totals, withdrawal history (All / Pending / Paid) |
+| **Leaderboard** | podium, your standing, ranked list (Today / Weekly / All-Time) |
+| **Settings** | account summary, theme, refresh, sign-out |
+
+No WebView, no JS bridge: every action is a plain `POST api.php` call.
+
+> Source was recovered by static analysis of the shipped APK plus the live
+> `api.php`/`otp_miniapp.py` contract. Class names use readable names.
 
 ## Layout
 
@@ -21,7 +32,7 @@ SMSHub/
 ├── gradle/wrapper/…               # Gradle 8.7 wrapper properties
 └── app/
     ├── build.gradle.kts           # namespace com.telepulse.portal
-    ├── proguard-rules.pro         # keeps the @JavascriptInterface bridge
+    ├── proguard-rules.pro         # keeps the manifest-reached components
     └── src/main/
         ├── AndroidManifest.xml
         ├── assets/{app_meta.json, bot_brand.json}
@@ -30,30 +41,31 @@ SMSHub/
         │   ├── BotApi.kt                  # api.php JSON client (pairing + actions)
         │   ├── BotSession.kt              # pairing token storage
         │   ├── LoginActivity.kt           # 6-digit pairing screen
-        │   ├── MainActivity.kt            # WebView host + overlays + theme + back
-        │   ├── PortalBridge.kt            # window.TelePulseNative
+        │   ├── MainActivity.kt            # native host: bottom nav + data + actions
+        │   ├── ShellHost.kt               # shell <-> screens interface
+        │   ├── Models.kt                  # parsed view-models (User, Service, …)
+        │   ├── Ui.kt                      # shared view/formatting helpers
+        │   ├── FileExporter.kt            # Downloads writer (CSV export)
+        │   ├── UpdateLauncher.kt          # APK downloader + installer
         │   ├── Notifications.kt           # channels + notification builders
         │   ├── OtpCopyReceiver.kt         # "Copy OTP" broadcast receiver
         │   ├── PortalKeepAliveService.kt  # foreground dataSync service
-        │   ├── UpdateManager.kt           # APK download worker
-        │   └── ApkInstaller.kt            # FileProvider -> package installer
-        └── res/…                          # layout, values, xml, icons
+        │   └── screens/                   # GetNumber, History, Payment, Leaderboard, Settings
+        └── res/
+            ├── layout/                    # activity_main + fragment_* + item_*
+            ├── drawable/                  # ic_* icons + bg_* shapes
+            └── values/                    # colors, strings, themes
 ```
 
 ## Build requirements
 
 - JDK 17
 - Android SDK with **platform 34** and build-tools 34.x
-- Gradle 8.7+ (wrapper pins **8.7**; AGP 8.5.2 requires ≥ 8.7)
+- Gradle 8.7+ (AGP 8.5.2 requires ≥ 8.7)
 
 The `gradle-wrapper.jar` is intentionally **not committed** (binary). Generate
-it once with either:
-
-```bash
-gradle wrapper --gradle-version 8.7      # if Gradle is installed
-```
-
-…or simply open the project in Android Studio, which creates it automatically.
+it once with `gradle wrapper --gradle-version 8.7`, or just open the project in
+Android Studio, which creates it automatically.
 
 > The bundled GitHub Actions workflow does **not** need the wrapper jar: it
 > installs Gradle itself (see *CI* below), so pushing the repo is enough to get
@@ -88,25 +100,23 @@ To build:
 
 ## Signing
 
-The original APK was built with **Signflinger** (i.e. a debug/self-signed
-build). For a release build add a keystore and a `signingConfigs.release` block
-to `app/build.gradle.kts`, or use Android Studio's *Generate Signed APK*.
+The original APK was built with **Signflinger** (a debug/self-signed build). For
+a release build add a keystore and a `signingConfigs.release` block to
+`app/build.gradle.kts`, or use Android Studio's *Generate Signed APK*.
 
 ## Connecting the app to your own bot
 
-The app is a WebView shell, so it needs two things from your side: a **reachable
-HTTPS mini-app** and a **way to identify the user**. The original backend
-(`https://app.bot.ajkslrdjla.fyi`) is dead, so this section is the part that makes
-the app actually work.
+The app needs two things: a **reachable HTTPS endpoint** and a **way to identify
+the user**. The original backend (`https://app.bot.ajkslrdjla.fyi`) is dead; this
+project uses the owner's own panel (`https://dracosms.com`).
 
-### The problem: no Telegram `initData`
+### Pairing (no Telegram `initData` needed)
 
-The mini-app frontend expects `window.Telegram.WebApp.initData`, which only
-Telegram can produce. A normal Android app cannot forge it. Instead this project
-uses a **pairing code**:
+Telegram's Mini App `initData` can only be produced by Telegram, not by a plain
+Android app. Instead this project uses a **pairing code**:
 
 ```
-LoginActivity ──auth_start──▶ api.php ──▶ bridge ──▶ 6-digit code
+LoginActivity ──auth_start──▶ api.php ──▶ bridge ──▶ 6-digit code + key
       │                                                  │
       │  user taps "Open Telegram"                       │
       ▼                                                  ▼
@@ -117,7 +127,7 @@ t.me/<bot>?start=login_CODE   or   /login CODE   ──▶  code bound to chat_i
 auth_poll ──▶ status:"ready" + 40-hex token ──▶ BotSession (SharedPreferences)
       │
       ▼
-MainActivity ──▶ WebView ──▶ window.TelePulseNative.apiCallAsync(id, action, json)
+MainActivity ──▶ BotApi ──▶ POST api.php {"action":…,"token":"<40 hex>"}
 ```
 
 The token is long-lived (one year) and is only minted **after** the user proves
@@ -129,28 +139,23 @@ ownership of the Telegram account by sending the code from that chat.
 
 | Constant | Set it to |
 |---|---|
-| `PORTAL_URL` | your mini-app HTTPS origin, e.g. `https://dracosms.com` (no trailing slash, no `/api.php`) |
+| `PORTAL_URL` | your API origin, e.g. `https://dracosms.com` (no trailing slash, no `/api.php`) |
 | `API_PATH` | `"/api.php"` (already set) |
 | `LOGIN_COMMAND` | `"login"` (already set; must match the bot command) |
 
-`app/src/main/assets/bot_brand.json` — optional branding (`botId`, `botName`).
-The shipped APK did not include this file, so the bridge returned empty strings.
+### 2. TLS
 
-### 2. Fix TLS on the host (blocking)
+`dracosms.com` uses a Let's Encrypt wildcard certificate, so the default system
+trust store verifies it. `network_security_config.xml` keeps
+`cleartextTrafficPermitted="false"` with system anchors only — **do not** add
+certificate pinning or a "proceed anyway" handler; fix the certificate instead.
 
-The WebView is a standard Android client: a certificate it cannot verify means a
-blank screen with `net::ERR_CERT_AUTHORITY_INVALID`. **Do not add certificate
-pinning or a "proceed anyway" handler** — fix the certificate instead.
-
-On cPanel: **SSL/TLS Status → Run AutoSSL** (or Let's Encrypt) for the
-`miniapp.` subdomain, then verify from any machine:
+Verify from any machine (no `-k`):
 
 ```bash
 curl -sS "https://dracosms.com/api.php?health=1"
 # {"ok":true,"php":"8.x","configured":true}
 ```
-
-If `curl` needs `-k`, the chain is still broken and the app will fail too.
 
 ### 3. Backend requirements
 
@@ -159,15 +164,13 @@ Upload / keep in sync (paths relative to your bot folder):
 | File | Purpose |
 |---|---|
 | `bot.py` | `/login <code>` command and `?start=login_CODE` deep link |
-| `otp_miniapp.py` | bridge: pairing endpoints (`auth_start`, `auth_poll`), session tokens |
-| `miniapp/public/api.php` | Web entry point; forwards app tokens to the bridge |
-| `miniapp/public/js/app.js` | UI; calls `window.TelePulseNative.apiCallAsync` when in the APK |
-| `miniapp/public/js/leaderboard.js` | leaderboard page; same native passthrough |
+| `otp_miniapp.py` | bridge: pairing endpoints (`auth_start`, `auth_poll`), session tokens, all action handlers |
+| `miniapp/public/api.php` | web entry point; forwards app tokens to the bridge |
 | `.env` | `MINIAPP_URL`, `MINIAPP_SECRET`, `MINIAPP_TOKEN_TTL`, `BOT_OWNER_ID` |
 | `miniapp/config.php` | `bridge_url`, `bot_token`, `miniapp_secret`, `token_ttl` |
 
-> **Update the bridge before the app.** `auth_poll` now needs the `key` returned
-> by `auth_start`; an older bridge ignores it (fine) but a newer bridge rejects a
+> **Update the bridge before the app.** `auth_poll` needs the `key` returned by
+> `auth_start`; an older bridge ignores it (fine) but a newer bridge rejects a
 > poll without it. Deploy the backend first, then install the new APK.
 
 Restart the bot and confirm the bridge started:
@@ -176,16 +179,15 @@ Restart the bot and confirm the bridge started:
 🕸 Mini app bridge listening on 0.0.0.0:20003
 ```
 
-**`miniapp/config.php` must stay out of the web root** (or at least out of
-`public_html`). It holds the bot token and the mini-app HMAC secret in plain
-text. If it was ever exposed, rotate **both**:
+**`miniapp/config.php` must stay out of the web root.** It holds the bot token
+and the mini-app HMAC secret in plain text. If it was ever exposed, rotate
+**both**:
 
 - Telegram bot token: @BotFather → `/revoke`
-- `miniapp_secret`: any long random string, updated in `.env` **and**
-  `config.php`
+- `miniapp_secret`: any long random string, updated in `.env` **and** `config.php`
 
-And keep `data/miniapp_logins.json` (the pairing/session store) outside the
-web root too — it contains live bearer tokens.
+Keep `data/miniapp_logins.json` (the pairing/session store) outside the web root
+too — it contains live bearer tokens.
 
 ### 4. Test the backend before touching the app
 
@@ -200,8 +202,6 @@ curl -sS -X POST "$BASE" -H 'Content-Type: application/json' \
 # 2. send "/login 123456" to the bot in Telegram
 
 # 3. poll until ready (repeat until status != "pending")
-#    `key` from step 1 is required: without it the bridge always answers
-#    "expired", so 6-digit codes cannot be guessed or enumerated.
 curl -sS -X POST "$BASE" -H 'Content-Type: application/json' \
      -d '{"action":"auth_poll","code":"123456","key":"<40 hex>"}'
 # -> {"ok":true,"status":"ready","token":"<40 hex>"}
@@ -212,99 +212,69 @@ curl -sS -X POST "$BASE" -H 'Content-Type: application/json' \
 # -> {"ok":true,"user":{...},"config":{...}}
 ```
 
-All four steps must pass. If step 1 returns
-`Bot bridge unreachable`, `bridge_url` in `config.php` is wrong or the bridge is
-not running. If step 3 stays `pending`, the `/login` handler did not run — check
-the bot log. If step 3 says `expired` although you just sent `/login`, the `key`
-was omitted or does not match the one from step 1.
+If step 1 returns `Bot bridge unreachable`, `bridge_url` in `config.php` is wrong
+or the bridge is not running. If step 3 stays `pending`, the `/login` handler did
+not run — check the bot log. If step 3 says `expired` although you just sent
+`/login`, the `key` was omitted or does not match step 1.
 
 `auth_start` / `auth_poll` are rate-limited to 12 requests per minute per IP.
 
 ### 5. Build and install the APK
 
 See *CI* above, then install `app-debug.apk`. On first launch the app shows the
-6-digit code; after `/login` the mini-app opens with your real data.
+6-digit code; after `/login` the native screens open with your real data.
 
 ## Configuration you will likely want to change
 
 | Where | What | Note |
 |---|---|---|
-| `PortalConfig.PORTAL_URL` | your mini-app origin | See *Connecting the app to your own bot*. |
-| `app/src/main/assets/bot_brand.json` | `botId`, `botName` | The shipped APK did **not** include this file, so the bridge returned empty strings. Fill it in to brand the app. |
+| `PortalConfig.PORTAL_URL` | your API origin | See *Connecting the app to your own bot*. |
+| `app/src/main/assets/bot_brand.json` | `botId`, `botName` | Optional branding. |
 | `PortalConfig.VERSION_*` | `3` / `"1.0.3"` | Keep in sync with `build.gradle.kts`. |
 
-## Native ⇄ web contract
+## API actions used
 
-`MainActivity` injects the bridge as `window.TelePulseNative` and calls two web
-callbacks. The web app must implement them, otherwise it silently no-ops.
+Every call is `POST https://dracosms.com/api.php` with a JSON body carrying
+`action` + `token`; the reply is a flat JSON object with `ok:true` merged in
+(errors are `{"ok":false,"error":"…"}`).
 
-**JS → native** (`window.TelePulseNative.*`):
+| Action | Used by | Request keys |
+|---|---|---|
+| `auth_start` / `auth_poll` | LoginActivity | `code`, `key` (poll) |
+| `me` | shell | — |
+| `state` | shell | `cat_v`, `page` |
+| `catalog` | shell | — |
+| `assign` | Get Number | `service` (**slug key**), `country` (**key**), `prefix` |
+| `change` | Get Number | `prefix` |
+| `release` | Get Number | `number` |
+| `withdrawals` | Payment | — |
+| `leaderboard` | Leaderboard | `mode` = `today` \| `weekly` \| `alltime` |
 
-| Method | Purpose |
-|---|---|
-| `copyText(text)` | copy to clipboard (label `SMSHUB`) |
-| `readClipboard()` → `String` | read clipboard (marshalled to the main looper, awaited ≤1500 ms) |
-| `getBotId()` / `getBotName()` → `String` | branding |
-| `getHandshakeToken()` → `String` | `"TelePulseAndroid/1"` |
-| `getVersionCode()` → `int` | `3` |
-| `getVersionName()` → `String` | `"1.0.3"` |
-| `isIgnoringBatteryOptimizations()` → `boolean` | |
-| `requestIgnoreBatteryOptimizations()` → `boolean` | opens settings |
-| `saveBase64File(name, mime, base64)` → `boolean` | writes to Downloads |
-| `setTheme(theme)` | `"light"` / `"dark"` |
-| `setSessionActive(active, botName)` | starts/stops keep-alive |
-| `showOtpNotification(service, phone, code)` | heads-up + Copy action |
-| `vibrate(ms)` | 10..250 ms |
-| `downloadAndInstallUpdate(url, bearer, versionName)` | self-updater; returns `Boolean` |
-| `isSignedIn()` → `boolean` | true when a pairing token is stored |
-| `signOut()` | clears the pairing token |
-| `apiCallAsync(requestId, action, payloadJson)` | **async**; performs one `api.php` action with the pairing token and answers through `window.__onApiResult(requestId, json)` |
+Note: `assign` expects the catalog **slug key** (e.g. `"whatsapp"`), not the
+display name; `use_prefix` (unused by the UI) takes the service *name* and the
+country *ISO code* instead.
 
-**Native → JS** (`evaluateJavascript`):
+## Notifications
 
-- `window.__onNativeResume(source)` — on `onResume` (`"resume"`), `onNewIntent`
-  (`"intent"`) and network available (`"network"`)
-- `window.__onAppUpdateProgress(percent, status, message)` — updater progress
-  (**percentage first**, exactly as the original emits it)
-- `window.__onApiResult(requestId, json)` — result of a pending
-  `apiCallAsync` call
-
-### OTP notification format
-
-Recovered from the original `NotificationCompat.Builder` construction (not a
-`BigTextStyle`):
-
-- title: `"<service> OTP: <code>"`, or `"SMS HUB OTP: <code>"` when no service
-- text: `"<phone> · Code: <code>"`, or `"OTP Code: <code>"` when no phone
-- action: `"Copy <code>"` → `OtpCopyReceiver` (clipboard label `SMSHUB_OTP`)
-- flags: raw `Notification.flags |= 0x0A`
-  (`FLAG_ONGOING_EVENT` \| `FLAG_ONLY_ALERT_ONCE`)
-- channel: `smshub_otp_alerts` (HIGH), category `msg`, small icon `ic_launcher_dark`
-- id: `code.hashCode() + 32767 + 500 + 2000`
-
-The keep-alive service notification uses channel `smshub_live_service` (LOW),
-id `1001`, title `"SMS HUB · <botName>"` / `"SMS HUB · Live OTP Active"`.
-
-Update-progress status values emitted to the web app: `permission_required`,
-`downloading`, `ready`, `installing`, `error`.
-
-Request headers sent on the portal load and on update downloads:
-`X-TelePulse-App`, `X-App-Version-Code`, `X-App-Version-Name`.
+- **OTP alert** — title `"<service> OTP: <code>"` (or `"SMS HUB OTP: <code>"`),
+  body `"<phone> · Code: <code>"`, action `"Copy <code>"` → `OtpCopyReceiver`
+  (clipboard label `SMSHUB_OTP`), channel `smshub_otp_alerts` (HIGH), raw
+  `Notification.flags |= 0x0A`.
+- **Keep-alive** — channel `smshub_live_service` (LOW), id `1001`, title
+  `"SMS HUB · <botName>"` / `"SMS HUB · Live OTP Active"`.
 
 ## Security notes
 
-This app intentionally reproduces the original's capabilities. Before shipping
-publicly, reconsider:
-
-- `REQUEST_INSTALL_PACKAGES` + the self-updater (arbitrary APK install) is a
-  large attack surface and blocks Play Store distribution.
-- `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`, clipboard read, and the foreground
+- `REQUEST_INSTALL_PACKAGES` + the self-updater (`UpdateLauncher`) is a large
+  attack surface and blocks Play Store distribution.
+- `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`, clipboard access and the foreground
   `dataSync` service are also flagged by Play policy.
 - `network_security_config.xml` keeps `cleartextTrafficPermitted="false"`; keep
   it that way.
+- Never commit `config.php`, `.env`, or the pairing/session store.
 
 ## Not verified here
 
-The project was reconstructed from a decompiled APK and **was not compiled** in
-this environment (no JDK/SDK available). Build it in Android Studio or CI and
-report any compile errors.
+This project was assembled from a decompiled APK and the live API contract and
+**was not compiled** in the authoring environment (no JDK/Android SDK there).
+Build it in Android Studio or CI and report any compile errors.

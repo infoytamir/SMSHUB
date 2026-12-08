@@ -11,8 +11,7 @@ import androidx.core.app.NotificationCompat
 
 /**
  * Notification channel setup and notification builders shared by
- * [MainActivity], [PortalBridge], [OtpCopyReceiver] and
- * [PortalKeepAliveService].
+ * [MainActivity], [PortalKeepAliveService] and [OtpCopyReceiver].
  *
  * Builders use [NotificationCompat] so the same code works from API 24 up.
  */

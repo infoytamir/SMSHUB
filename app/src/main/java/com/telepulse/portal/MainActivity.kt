@@ -1,550 +1,611 @@
 package com.telepulse.portal
 
+import android.app.AlertDialog
 import android.content.ComponentName
 import android.content.Context
-import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.res.ColorStateList
 import android.graphics.Color
-import android.net.ConnectivityManager
-import android.net.Network
-import android.net.NetworkCapabilities
-import android.net.NetworkRequest
-import android.os.Build
 import android.os.Bundle
+import android.text.InputType
+import android.util.Base64
 import android.view.View
-import android.webkit.WebChromeClient
-import android.webkit.WebSettings
-import android.webkit.WebView
-import android.webkit.WebViewClient
+import android.view.ViewGroup
 import android.widget.Button
+import android.widget.EditText
+import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.WindowCompat
-import org.json.JSONObject
-import java.io.BufferedReader
-import java.io.InputStreamReader
-import java.util.concurrent.atomic.AtomicBoolean
+import com.telepulse.portal.screens.GetNumberScreen
+import com.telepulse.portal.screens.HistoryScreen
+import com.telepulse.portal.screens.LeaderboardScreen
+import com.telepulse.portal.screens.PaymentScreen
+import com.telepulse.portal.screens.SettingsScreen
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 /**
- * Thin WebView host for the SMS HUB portal.
+ * Native host for SMS HUB.
  *
- * Native responsibilities: load the remote portal, expose the
- * [PortalBridge] JavaScript interface, show splash/offline overlays, apply the
- * light/dark theme, register a connectivity callback and drive the back stack.
+ * The four product screens (Get Number, History, Payment, Leaderboard) are
+ * rendered with plain Android views driven by [BotApi]; the original app was a
+ * thin WebView shell, and this class replaces it with a real bottom-navigation
+ * UI that talks straight to the bot's mini-app bridge.
  */
-class MainActivity : AppCompatActivity() {
+class MainActivity : AppCompatActivity(), ShellHost {
 
-    private lateinit var webView: WebView
-    private lateinit var splashOverlay: LinearLayout
-    private lateinit var offlineOverlay: LinearLayout
+    // ---- Shell chrome ---------------------------------------------------
+    private lateinit var content: ViewGroup
+    private lateinit var connDot: View
+    private lateinit var connText: TextView
+    private lateinit var brandName: TextView
 
-    /** Portal base URL, cached from [PortalConfig.PORTAL_URL]. */
-    internal val portalUrl: String = PortalConfig.PORTAL_URL
+    private val navItems = LinkedHashMap<Int, Pair<View, Pair<ImageView, TextView>>>()
 
-    /** Lower-cased host of the portal, used to keep same-host nav in the WebView. */
-    internal val portalHost: String by lazy {
-        (android.net.Uri.parse(portalUrl).host ?: "").lowercase()
-    }
+    // ---- Screens --------------------------------------------------------
+    private lateinit var getNumber: GetNumberScreen
+    private lateinit var history: HistoryScreen
+    private lateinit var payment: PaymentScreen
+    private lateinit var leaderboard: LeaderboardScreen
+    private lateinit var settings: SettingsScreen
 
-    /** Telemetry tag sent to the backend via headers + the JS bridge. */
-    private val appTag: String = PortalConfig.APP_TAG
+    private var currentTab = TAB_NUMBER
 
-    /** Cached bot id / name from the bundled brand asset. */
-    private var botId: String = ""
-    private var botName: String = ""
+    // ---- Cached data ----------------------------------------------------
+    private var user = User()
+    private var config = AppConfig()
+    private var services = listOf<Service>()
+    private var active = listOf<ActiveNumber>()
+    private var events = listOf<OtpEvent>()
+    private var board = LeaderBoard()
 
-    /** Current theme, "dark" or "light". */
-    private var appTheme: String = PortalConfig.THEME_DARK
+    private var selectedService: Service? = null
+    private var selectedCountry: Country? = null
 
-    /** True once the portal told us a session is live (keeps the service up). */
-    private var sessionActive: Boolean = false
+    /** True after the first successful load; gates the offline overlay. */
+    private var loadedOnce = false
 
-    /** Set when the theme changed since the last stop, so the icon alias swaps. */
-    private var themeDirty: Boolean = false
+    private lateinit var offlineOverlay: View
 
-    /** True after the first successful page load; enables native resume events. */
-    private var pageReady: Boolean = false
+    /** Last time the back button was pressed (double-tap to exit). */
+    private var lastBackPressMs = 0L
 
-    /**
-     * False when [onCreate] bailed out early (no pairing token, so the WebView
-     * was never inflated). The `webView` lateinit fields are unusable then, and
-     * [onDestroy] must not touch them.
-     */
-    private var viewReady: Boolean = false
+    private var appTheme = PortalConfig.THEME_DARK
 
-    private var networkCallback: ConnectivityManager.NetworkCallback? = null
-
-    /** Guard so only one update download runs at a time. */
-    private val updateInFlight = AtomicBoolean(false)
-
-    /** Timestamp of the last back press (double-tap to exit). */
-    private var lastBackPressMs: Long = 0L
+    /** Set when the theme changed, so the launcher alias is swapped in onStop. */
+    private var themeSwapPending = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        // The portal needs an identity. Without a pairing token the WebView can
-        // only render api.php's 401 ("Open this app from Telegram"), so send the
-        // user to the pairing screen first.
         BotSession.attach(this)
         if (!BotSession.isSignedIn()) {
-            startActivity(Intent(this, LoginActivity::class.java))
+            startActivity(android.content.Intent(this, LoginActivity::class.java))
             finish()
             return
         }
 
         setContentView(R.layout.activity_main)
-
-        readBrandAsset()
-
         Notifications.ensureChannels(this)
 
-        appTheme = getSharedPreferences(PortalConfig.PREFS, Context.MODE_PRIVATE)
-            .getString(PortalConfig.KEY_APP_THEME, PortalConfig.THEME_DARK)
-            ?: PortalConfig.THEME_DARK
-
-        webView = findViewById(R.id.portal_webview)
-        splashOverlay = findViewById(R.id.splash_overlay)
+        content = findViewById(R.id.content)
+        connDot = findViewById(R.id.conn_dot)
+        connText = findViewById(R.id.conn_text)
+        brandName = findViewById(R.id.brand_name)
         offlineOverlay = findViewById(R.id.offline_overlay)
-        // Only now are the lateinit views safe to touch from lifecycle code.
-        viewReady = true
 
-        findViewById<Button>(R.id.btn_retry).setOnClickListener { onRetryClicked() }
+        appTheme = getSharedPreferences(PortalConfig.PREFS, Context.MODE_PRIVATE)
+            .getString(PortalConfig.KEY_APP_THEME, PortalConfig.THEME_DARK) ?: PortalConfig.THEME_DARK
 
-        webView.settings.apply {
-            javaScriptEnabled = true
-            domStorageEnabled = true
-            databaseEnabled = true
-            cacheMode = WebSettings.LOAD_DEFAULT
-            // Original passes 1 => MIXED_CONTENT_NEVER_ALLOW.
-            mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
-            allowFileAccess = false
-            allowContentAccess = false
-            setSupportZoom(false)
-            builtInZoomControls = false
-            displayZoomControls = false
-            mediaPlaybackRequiresUserGesture = false
+        // Screens
+        getNumber = GetNumberScreen(this)
+        history = HistoryScreen(this)
+        payment = PaymentScreen(this)
+        leaderboard = LeaderboardScreen(this)
+        settings = SettingsScreen(this)
 
-            val baseUa = userAgentString ?: ""
-            // base UA + optional " TelePulseAndroid/1" + " SMSHUB/1.0.3"
-            var suffix = ""
-            if (!baseUa.contains(PortalConfig.APP_TAG)) {
-                suffix = " " + PortalConfig.APP_TAG
-            }
-            userAgentString = baseUa + suffix + PortalConfig.UA_SUFFIX
+        registerNav()
+        findViewById<ImageButton>(R.id.btn_refresh).setOnClickListener { refreshAll() }
+        findViewById<ImageButton>(R.id.btn_theme).setOnClickListener { toggleTheme() }
+        findViewById<ImageButton>(R.id.btn_menu).setOnClickListener { showSettings() }
+        findViewById<Button>(R.id.btn_retry).setOnClickListener {
+            offlineOverlay.visibility = View.GONE
+            refreshAll()
         }
 
-        webView.addJavascriptInterface(PortalBridge(this), PortalConfig.BRIDGE_NAME)
-        webView.webChromeClient = WebChromeClient()
-        webView.webViewClient = PortalWebViewClient()
-
-        onBackPressedDispatcher.addCallback(this, backCallback)
-        registerNetworkCallback()
-
-        applyTheme(appTheme, false)
-
-        if (savedInstanceState != null) {
-            webView.restoreState(savedInstanceState)
-            val current = webView.url
-            if (current != null && current.isNotBlank()) {
-                splashOverlay.visibility = View.GONE
-                pageReady = true
-            } else {
-                loadPortal()
-            }
-        } else {
-            loadPortal()
-        }
-    }
-
-    // ---------------------------------------------------------------------
-    // Portal loading / headers
-    // ---------------------------------------------------------------------
-
-    /** Loads the portal root with the TelePulse identification headers. */
-    private fun loadPortal() {
-        val headers = mapOf(
-            "X-TelePulse-App" to appTag,
-            "X-App-Version-Code" to PortalConfig.VERSION_CODE.toString(),
-            "X-App-Version-Name" to PortalConfig.VERSION_NAME
-        )
-        webView.loadUrl("$portalUrl/", headers)
-    }
-
-    // ---------------------------------------------------------------------
-    // Brand asset
-    // ---------------------------------------------------------------------
-
-    private fun readBrandAsset() {
-        try {
-            assets.open(PortalConfig.BRAND_ASSET).use { input ->
-                val text = BufferedReader(InputStreamReader(input), 8192).use { reader ->
-                    val out = StringBuilder()
-                    val buf = CharArray(8192)
-                    while (true) {
-                        val n = reader.read(buf)
-                        if (n < 0) break
-                        out.append(buf, 0, n)
-                    }
-                    out.toString()
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                val now = System.currentTimeMillis()
+                if (now - lastBackPressMs < 1800) {
+                    finish()
+                } else {
+                    lastBackPressMs = now
+                    Ui.toast(this@MainActivity, "Press back again to exit")
                 }
-                val json = JSONObject(text)
-                botId = json.optString("botId", "").trim()
-                botName = json.optString("botName", "").trim()
             }
-        } catch (t: Throwable) {
-            botId = ""
-            botName = ""
+        })
+
+        applyTheme(appTheme)
+        setConnected(false)
+        selectTab(TAB_NUMBER)
+        refreshAll()
+    }
+
+    // ---------------------------------------------------------------------
+    // Navigation
+    // ---------------------------------------------------------------------
+
+    private fun registerNav() {
+        navItems[R.id.nav_number] =
+            findViewById(R.id.nav_number) to (findViewById<ImageView>(R.id.nav_number_icon) to
+                findViewById(R.id.nav_number_label))
+        navItems[R.id.nav_history] =
+            findViewById(R.id.nav_history) to (findViewById<ImageView>(R.id.nav_history_icon) to
+                findViewById(R.id.nav_history_label))
+        navItems[R.id.nav_payment] =
+            findViewById(R.id.nav_payment) to (findViewById<ImageView>(R.id.nav_payment_icon) to
+                findViewById(R.id.nav_payment_label))
+        navItems[R.id.nav_leaderboard] =
+            findViewById(R.id.nav_leaderboard) to (findViewById<ImageView>(R.id.nav_leaderboard_icon) to
+                findViewById(R.id.nav_leaderboard_label))
+
+        val listener = View.OnClickListener { v ->
+            when (v.id) {
+                R.id.nav_number -> selectTab(TAB_NUMBER)
+                R.id.nav_history -> selectTab(TAB_HISTORY)
+                R.id.nav_payment -> selectTab(TAB_PAYMENT)
+                R.id.nav_leaderboard -> selectTab(TAB_LEADERBOARD)
+            }
         }
+        navItems.values.forEach { (container, _) -> container.setOnClickListener(listener) }
+    }
+
+    private fun selectTab(tab: Int) {
+        if (tab == TAB_SETTINGS) {
+            showSettings()
+            return
+        }
+        currentTab = tab
+        content.removeAllViews()
+        val view = when (tab) {
+            TAB_HISTORY -> history.view
+            TAB_PAYMENT -> payment.view
+            TAB_LEADERBOARD -> leaderboard.view
+            else -> getNumber.view
+        }
+        content.addView(view)
+        paintNav()
+        when (tab) {
+            TAB_NUMBER -> getNumber.refresh()
+            TAB_HISTORY -> history.refresh()
+            TAB_PAYMENT -> payment.refresh()
+            TAB_LEADERBOARD -> leaderboard.refresh()
+        }
+    }
+
+    private fun paintNav() {
+        val active = if (appTheme == PortalConfig.THEME_LIGHT) Color.parseColor("#1F1A17") else Color.parseColor("#E8794A")
+        val inactive = if (appTheme == PortalConfig.THEME_LIGHT) Color.parseColor("#7D5E4C") else Color.parseColor("#A6988D")
+        val map = mapOf(
+            R.id.nav_number to TAB_NUMBER,
+            R.id.nav_history to TAB_HISTORY,
+            R.id.nav_payment to TAB_PAYMENT,
+            R.id.nav_leaderboard to TAB_LEADERBOARD,
+        )
+        navItems.forEach { (id, pair) ->
+            val on = map[id] == currentTab
+            val (icon, label) = pair.second
+            icon.imageTintList = ColorStateList.valueOf(if (on) active else inactive)
+            label.setTextColor(if (on) active else inactive)
+        }
+    }
+
+    private fun showSettings() {
+        content.removeAllViews()
+        content.addView(settings.view)
+        settings.refresh()
+    }
+
+    // ---------------------------------------------------------------------
+    // Loading
+    // ---------------------------------------------------------------------
+
+    override fun refreshAll() {
+        // Refresh identity + state, and top up the leaderboard so the badge is
+        // populated even before the user opens that tab.
+        // `cat_v` tells the bridge which catalog revision we already hold; when
+        // it matches, the `services` array is omitted from the reply.
+        val knownCatV = getSharedPreferences(PortalConfig.PREFS, Context.MODE_PRIVATE)
+            .getInt("cat_v", 0)
+        BotApi.me { meData, meErr ->
+            if (meData != null) {
+                user = User.parse(meData.optJSONObject("user"))
+                config = AppConfig.parse(meData.optJSONObject("config"))
+                setConnected(true)
+            } else {
+                if (!loadedOnce) {
+                    setConnected(false)
+                    offlineOverlay.visibility = View.VISIBLE
+                } else if (meErr != null) {
+                    Ui.toast(this, meErr)
+                }
+            }
+            BotApi.state(knownCatV, 0) { stateData, _ ->
+                if (stateData != null) {
+                    val catV = stateData.optInt("cat_v", 0)
+                    stateData.optJSONArray("services")?.let { arr ->
+                        services = arr.objects().map { Service.parse(it) }
+                        reconcileSelection()
+                    }
+                    stateData.optJSONObject("user")?.let { user = User.parse(it) }
+                    stateData.optJSONObject("config")?.let { config = AppConfig.parse(it) }
+                    active = stateData.optJSONArray("active")?.objects()?.map { ActiveNumber.parse(it) }
+                        ?: emptyList()
+                    events = stateData.optJSONArray("events")?.objects()?.map { OtpEvent.parse(it) }
+                        ?: emptyList()
+                    loadedOnce = true
+                    setConnected(true)
+                    // Remember the catalog revision so the next state call can
+                    // skip shipping the whole catalog.
+                    getSharedPreferences(PortalConfig.PREFS, Context.MODE_PRIVATE).edit()
+                        .putInt("cat_v", catV).apply()
+                }
+                notifyScreens()
+                if (services.isEmpty()) loadCatalog()
+                else loadBoard(board.mode)
+            }
+        }
+    }
+
+    private fun loadCatalog() {
+        BotApi.catalog { data, _ ->
+            if (data != null) {
+                services = data.optJSONArray("services")?.objects()?.map { Service.parse(it) }
+                    ?: emptyList()
+                reconcileSelection()
+                notifyScreens()
+            }
+            loadBoard(board.mode)
+        }
+    }
+
+    override fun loadLeaderboard(mode: String, cb: (LeaderBoard?) -> Unit) {
+        BotApi.leaderboard(mode) { data, err ->
+            if (data != null) {
+                board = LeaderBoard.parse(data)
+            } else if (err != null) {
+                Ui.toast(this, err)
+            }
+            cb(if (data != null) board else null)
+        }
+    }
+
+    private fun loadBoard(mode: String) {
+        BotApi.leaderboard(mode) { data, _ ->
+            if (data != null) {
+                board = LeaderBoard.parse(data)
+                leaderboard.onBoard(board)
+            }
+        }
+    }
+
+    private fun reconcileSelection() {
+        if (selectedService == null || services.none { it.key == selectedService!!.key }) {
+            selectedService = services.firstOrNull()
+        }
+        val svc = selectedService
+        if (svc != null) {
+            if (selectedCountry == null || svc.countries.none { it.key == selectedCountry!!.key }) {
+                selectedCountry = svc.countries.firstOrNull()
+            }
+        }
+    }
+
+    private fun notifyScreens() {
+        if (::getNumber.isInitialized) getNumber.refresh()
+        if (::history.isInitialized) history.refresh()
+        if (::payment.isInitialized) payment.refresh()
+        if (::leaderboard.isInitialized) leaderboard.refresh()
+        if (::settings.isInitialized) settings.refresh()
+    }
+
+    // ---------------------------------------------------------------------
+    // ShellHost (data + actions exposed to the screens)
+    // ---------------------------------------------------------------------
+
+    override fun user(): User = user
+    override fun config(): AppConfig = config
+    override fun active(): List<ActiveNumber> = active
+    override fun events(): List<OtpEvent> = events
+    override fun services(): List<Service> = services
+    override fun board(): LeaderBoard = board
+    override fun symbol(): String = user.symbol.ifBlank { "$" }
+    override fun context(): Context = this
+    override fun selectedService(): Service? = selectedService
+    override fun selectedCountry(): Country? = selectedCountry
+    override fun toast(message: String) = Ui.toast(this, message)
+    override fun onChangeTheme() = toggleTheme()
+
+    override fun setSelectedService(service: Service) {
+        selectedService = service
+        selectedCountry = service.countries.firstOrNull()
+        getNumber.refresh()
+    }
+
+    override fun setSelectedCountry(country: Country) {
+        selectedCountry = country
+        getNumber.refresh()
+    }
+
+    override fun assign(country: Country, prefix: String, qty: Int, cb: (Boolean, String) -> Unit) {
+        // api.php has no "how many" field: the bridge allocates `num_req`
+        // numbers per assign call, so the quantity stepper simply repeats the
+        // call (capped so a fast double-tap cannot mass-allocate).
+        //
+        // `service` must be the catalog slug key (Service.key), e.g.
+        // "whatsapp" — NOT the display name ("WhatsApp"); the bridge matches
+        // it against the catalog keys.
+        val serviceKey = selectedService?.key ?: ""
+        if (serviceKey.isBlank()) {
+            cb(false, "Pick a service first")
+            return
+        }
+        var remaining = qty.coerceIn(1, 20)
+        fun step() {
+            if (remaining <= 0) {
+                refreshAll()
+                cb(true, "")
+                return
+            }
+            remaining--
+            BotApi.assign(serviceKey, country.key, prefix) { _, err ->
+                if (err != null) {
+                    refreshAll()
+                    cb(false, err)
+                } else {
+                    step()
+                }
+            }
+        }
+        step()
+    }
+
+    override fun changePortfolio(prefix: String, cb: (Boolean, String) -> Unit) {
+        BotApi.change(prefix) { _, err ->
+            if (err == null) refreshAll()
+            cb(err == null, err ?: "")
+        }
+    }
+
+    override fun releaseNumber(number: String, cb: () -> Unit) {
+        BotApi.release(number) { _, err ->
+            if (err != null) Ui.toast(this, err)
+            refreshAll()
+            cb()
+        }
+    }
+
+    override fun loadWithdrawals(cb: (List<Withdrawal>) -> Unit) {
+        BotApi.withdrawals { data, err ->
+            if (data != null) {
+                val list = data.optJSONArray("items")?.objects()?.map { Withdrawal.parse(it) }
+                    ?: emptyList()
+                cb(list)
+            } else {
+                if (err != null) Ui.toast(this, err)
+                cb(emptyList())
+            }
+        }
+    }
+
+    override fun openBot() {
+        val u = config.botUsername
+        if (u.isNotBlank()) Ui.openUrl(this, "https://t.me/$u")
+        else Ui.openUrl(this, PortalConfig.PORTAL_URL)
+    }
+
+    override fun exportHistoryCsv() {
+        try {
+            val rows = StringBuilder()
+            rows.append("number,service,country,code,message,time\n")
+            val fmt = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US)
+            for (e in events) {
+                rows.append(csv(e.number)).append(',')
+                    .append(csv(e.service)).append(',')
+                    .append(csv(e.country)).append(',')
+                    .append(csv(e.otp)).append(',')
+                    .append(csv(e.message)).append(',')
+                    .append(fmt.format(Date((e.ts * 1000).toLong()))).append('\n')
+            }
+            val b64 = Base64.encodeToString(rows.toString().toByteArray(Charsets.UTF_8), Base64.NO_WRAP)
+            val name = "smshub-history-${System.currentTimeMillis()}.csv"
+            val ok = FileExporter.saveBase64File(this, name, "text/csv", b64)
+            Ui.toast(this, if (ok) "Saved $name to Downloads" else "Could not export")
+        } catch (t: Throwable) {
+            Ui.toast(this, "Could not export")
+        }
+    }
+
+    private fun csv(v: String): String {
+        val s = v.replace("\"", "\"\"")
+        return if (s.contains(',') || s.contains('\n') || s.contains('"')) "\"$s\"" else s
+    }
+
+    override fun signOut() {
+        AlertDialog.Builder(this)
+            .setTitle("Sign out?")
+            .setMessage("You will need to pair again from Telegram.")
+            .setNegativeButton("Cancel", null)
+            .setPositiveButton("Sign out") { _, _ ->
+                BotSession.clear()
+                startActivity(android.content.Intent(this, LoginActivity::class.java))
+                finish()
+            }
+            .show()
+    }
+
+    // ---------------------------------------------------------------------
+    // Simple pickers (service / country / prefix)
+    // ---------------------------------------------------------------------
+
+    override fun pickService() {
+        val names = services.map { it.name }.toTypedArray()
+        if (names.isEmpty()) {
+            Ui.toast(this, "Catalog not loaded yet")
+            return
+        }
+        AlertDialog.Builder(this)
+            .setTitle(R.string.gn_service)
+            .setItems(names) { _, which -> setSelectedService(services[which]) }
+            .show()
+    }
+
+    override fun pickCountry() {
+        val svc = selectedService
+        val countries = svc?.countries.orEmpty()
+        if (countries.isEmpty()) {
+            Ui.toast(this, "No countries for this service")
+            return
+        }
+        val labels = countries.map { c ->
+            val f = if (c.flag.isNotBlank()) "${c.flag} " else ""
+            "$f${c.name}  ·  ${Ui.money(symbol(), c.price)}"
+        }.toTypedArray()
+        AlertDialog.Builder(this)
+            .setTitle(R.string.gn_country)
+            .setItems(labels) { _, which -> setSelectedCountry(countries[which]) }
+            .show()
+    }
+
+    override fun pickPrefix(current: String, onSet: (String) -> Unit) {
+        val input = EditText(this)
+        input.inputType = InputType.TYPE_CLASS_NUMBER
+        input.hint = "e.g. 995"
+        input.setText(current)
+        val pad = Ui.dp(this, 20)
+        val wrap = LinearLayout(this)
+        wrap.setPadding(pad, pad / 2, pad, 0)
+        wrap.addView(input, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+        ))
+        AlertDialog.Builder(this)
+            .setTitle("Number prefix")
+            .setView(wrap)
+            .setNegativeButton("Clear") { _, _ -> onSet("") }
+            .setPositiveButton("Set") { _, _ -> onSet(input.text.toString().trim()) }
+            .show()
     }
 
     // ---------------------------------------------------------------------
     // Theme
     // ---------------------------------------------------------------------
 
-    /**
-     * Applies [newTheme] ("light" or "dark") to the chrome and overlays.
-     * Mirrors the original: bar colours, overlay backgrounds, logo + text tint.
-     *
-     * [fromUser] is true only when the web app asked for the change
-     * (`TelePulseNative.setTheme`); it gates the launcher-icon alias swap.
-     */
-    internal fun applyTheme(newTheme: String, fromUser: Boolean) {
-        val light = newTheme.equals(PortalConfig.THEME_LIGHT, ignoreCase = true)
-        val effective = if (light) PortalConfig.THEME_LIGHT else PortalConfig.THEME_DARK
+    private fun toggleTheme() {
+        val next = if (appTheme == PortalConfig.THEME_LIGHT) PortalConfig.THEME_DARK else PortalConfig.THEME_LIGHT
+        applyTheme(next)
+    }
 
-        // Only flag an icon-alias swap for an explicit request that actually
-        // changes the stored theme (mirrors the original's equals()).
-        if (fromUser && !effective.equals(appTheme)) {
-            themeDirty = true
-        }
-        appTheme = effective
+    override fun setTheme(theme: String) {
+        applyTheme(theme)
+    }
+
+    private fun applyTheme(theme: String) {
+        val light = theme.equals(PortalConfig.THEME_LIGHT, ignoreCase = true)
+        appTheme = if (light) PortalConfig.THEME_LIGHT else PortalConfig.THEME_DARK
+        themeSwapPending = true
 
         getSharedPreferences(PortalConfig.PREFS, Context.MODE_PRIVATE).edit()
-            .putString(PortalConfig.KEY_APP_THEME, effective)
-            .apply()
+            .putString(PortalConfig.KEY_APP_THEME, appTheme).apply()
 
-        val barColor = Color.parseColor(if (light) "#EAE0D2" else "#16131A")
-        val titleColor = Color.parseColor(if (light) "#1F1A17" else "#FAF3EB")
-        val mutedColor = Color.parseColor(if (light) "#7D5E4C" else "#B49B8F")
+        val bg = Color.parseColor(if (light) "#EAE0D2" else "#16131A")
+        val text = Color.parseColor(if (light) "#1F1A17" else "#F7F1EA")
 
-        window.statusBarColor = barColor
-        window.navigationBarColor = barColor
+        window.statusBarColor = bg
+        window.navigationBarColor = bg
+        findViewById<View>(R.id.root_container).setBackgroundColor(bg)
+        findViewById<View>(R.id.topbar).setBackgroundColor(bg)
+        findViewById<View>(R.id.bottom_nav).setBackgroundColor(bg)
+        offlineOverlay.setBackgroundColor(bg)
+        brandName.setTextColor(text)
 
-        findViewById<View>(R.id.root_container)?.setBackgroundColor(barColor)
-        splashOverlay.setBackgroundColor(barColor)
+        val iconTint = ColorStateList.valueOf(text)
+        listOf(
+            findViewById<ImageView>(R.id.btn_menu),
+            findViewById<ImageView>(R.id.btn_refresh),
+            findViewById<ImageView>(R.id.btn_theme),
+        ).forEach { it.imageTintList = iconTint }
 
-        findViewById<ImageView>(R.id.splash_logo)?.setImageResource(
-            if (light) R.mipmap.ic_launcher_light else R.mipmap.ic_launcher_dark
-        )
-        findViewById<TextView>(R.id.splash_title)?.setTextColor(titleColor)
-        findViewById<TextView>(R.id.splash_tagline)?.setTextColor(mutedColor)
-
-        val lightBars = light
         WindowCompat.getInsetsController(window, window.decorView).apply {
-            isAppearanceLightStatusBars = lightBars
-            isAppearanceLightNavigationBars = lightBars
+            isAppearanceLightStatusBars = light
+            isAppearanceLightNavigationBars = light
         }
+        paintNav()
+        notifyScreens()
     }
 
     // ---------------------------------------------------------------------
-    // Connectivity
+    // Connectivity indicator
     // ---------------------------------------------------------------------
 
-    private fun registerNetworkCallback() {
-        val cm = getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager ?: return
-        val request = NetworkRequest.Builder()
-            // Original uses capability 12 (NET_CAPABILITY_NOT_RESTRICTED).
-            .addCapability(NetworkCapabilities.NET_CAPABILITY_NOT_RESTRICTED)
-            .build()
-        val callback = object : ConnectivityManager.NetworkCallback() {
-            override fun onAvailable(network: Network) {
-                // Original only re-notifies the web app; it does not reload.
-                if (pageReady) {
-                    runOnUiThread { notifyNativeResume("network") }
-                }
-            }
-        }
-        cm.registerNetworkCallback(request, callback)
-        networkCallback = callback
+    private fun setConnected(on: Boolean) {
+        connDot.setBackgroundResource(if (on) R.drawable.bg_dot_live else R.drawable.bg_dot_off)
+        connText.text = getString(if (on) R.string.conn_live else R.string.conn_offline)
+        connText.setTextColor(Color.parseColor(if (on) "#4CC38A" else "#A6988D"))
     }
 
     // ---------------------------------------------------------------------
-    // Back handling
-    // ---------------------------------------------------------------------
-
-    private val backCallback = object : OnBackPressedCallback(true) {
-        override fun handleOnBackPressed() {
-            // No WebView when the activity is on its way to the pairing screen.
-            if (!viewReady) {
-                finish()
-                return
-            }
-            if (webView.canGoBack()) {
-                webView.goBack()
-                return
-            }
-            if (sessionActive) {
-                moveTaskToBack(true)
-                return
-            }
-            val now = System.currentTimeMillis()
-            if (now - lastBackPressMs < 1800) {
-                finish()
-            } else {
-                lastBackPressMs = now
-                android.widget.Toast.makeText(
-                    this@MainActivity, "Press back again to exit", android.widget.Toast.LENGTH_SHORT
-                ).show()
-            }
-        }
-    }
-
-    // ---------------------------------------------------------------------
-    // Bridge support hooks
+    // Launcher alias (theme-matched icon)
     // ---------------------------------------------------------------------
 
     /**
-     * Emits an update-progress event to the web app:
-     * `window.__onAppUpdateProgress(percent, status, message)`.
-     *
-     * Note the argument order — the original passes the percentage first.
+     * Persists the theme-matched launcher icon. Toggling activity-alias state
+     * kills the app's task on some launchers, so this only runs from [onStop]
+     * (mirrors the original app, which swapped in `onStop`).
      */
-    internal fun postUpdateProgress(status: String, message: String, percent: Int) {
-        if (isFinishing || isDestroyed || !viewReady) return
-        val js = "if(window.__onAppUpdateProgress){window.__onAppUpdateProgress(" +
-            "$percent,${JSONObject.quote(status)},${JSONObject.quote(message)});}"
-        runOnUiThread {
-            if (!isFinishing && !isDestroyed && viewReady) webView.evaluateJavascript(js, null)
-        }
-    }
-
-    /** Launches the system package installer for a freshly downloaded APK. */
-    internal fun launchInstaller(apkFile: java.io.File) {
-        runOnUiThread { ApkInstaller.install(this, apkFile) }
-    }
-
-    /** Bot id cached from the bundled brand asset (may be empty). */
-    internal fun botIdValue(): String = botId
-
-    /** Bot name cached from the bundled brand asset (may be empty). */
-    internal fun botNameValue(): String = botName
-
-    /**
-     * Enables/disables the live-session state driven from the web app.
-     * When active the keep-alive service starts (and POST_NOTIFICATIONS is
-     * requested on API 33+); when inactive the service stops.
-     */
-    internal fun setSessionActive(active: Boolean, name: String) {
-        sessionActive = active
-        runOnUiThread {
-            if (active) {
-                requestNotificationPermissionIfNeeded()
-                PortalKeepAliveService.start(applicationContext, name)
-            } else {
-                PortalKeepAliveService.stop(applicationContext)
-            }
-        }
-    }
-
-    /** Claims the single update slot; returns false when a download is running. */
-    internal fun beginUpdate(): Boolean = updateInFlight.compareAndSet(false, true)
-
-    /** Releases the update slot. */
-    internal fun endUpdate() {
-        updateInFlight.set(false)
-    }
-
-    private fun requestNotificationPermissionIfNeeded() {
-        if (Build.VERSION.SDK_INT < 33) return
-        if (checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)
-            == android.content.pm.PackageManager.PERMISSION_GRANTED
-        ) {
-            return
-        }
-        requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 1001)
-    }
-
-    private fun onRetryClicked() {
-        offlineOverlay.visibility = View.GONE
-        splashOverlay.visibility = View.VISIBLE
-        loadPortal()
-    }
-
-    // ---------------------------------------------------------------------
-    // Lifecycle
-    // ---------------------------------------------------------------------
-
-    override fun onResume() {
-        super.onResume()
-        if (viewReady) {
-            webView.onResume()
-            webView.resumeTimers()
-        }
-        if (viewReady && pageReady) {
-            runOnUiThread { notifyNativeResume("resume") }
-        }
-    }
-
-    override fun onNewIntent(intent: Intent) {
-        super.onNewIntent(intent)
-        setIntent(intent)
-        runOnUiThread { notifyNativeResume("intent") }
-    }
-
-    override fun onSaveInstanceState(outState: Bundle) {
-        super.onSaveInstanceState(outState)
-        if (viewReady) webView.saveState(outState)
-    }
-
     override fun onStop() {
         super.onStop()
-        if (themeDirty) {
-            themeDirty = false
-            swapLauncherAlias(appTheme.equals(PortalConfig.THEME_LIGHT, ignoreCase = true))
+        if (themeSwapPending) {
+            themeSwapPending = false
+            swapLauncherAlias(appTheme == PortalConfig.THEME_LIGHT)
         }
     }
 
-    override fun onDestroy() {
-        networkCallback?.let { cb ->
-            (getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager)
-                ?.unregisterNetworkCallback(cb)
-        }
-        networkCallback = null
-
-        if (sessionActive) {
-            PortalKeepAliveService.stop(applicationContext)
-        }
-
-        if (viewReady) {
-            webView.removeJavascriptInterface(PortalConfig.BRIDGE_NAME)
-            webView.destroy()
-        }
-        super.onDestroy()
-    }
-
-    // ---------------------------------------------------------------------
-    // Internals
-    // ---------------------------------------------------------------------
-
-    /** Emits the native-resume event consumed by the web app. */
-    internal fun notifyNativeResume(source: String) {
-        if (isFinishing || isDestroyed || !viewReady) return
-        val js = "if(window.__onNativeResume){window.__onNativeResume(${JSONObject.quote(source)});}"
-        webView.evaluateJavascript(js, null)
-    }
-
-    /**
-     * Resolves a pending `TelePulseNative.apiCallAsync` request in the page by
-     * calling `window.__onApiResult(requestId, json)`.
-     */
-    internal fun dispatchApiResult(requestId: String, json: String) {
-        if (isFinishing || isDestroyed || !viewReady) return
-        runOnUiThread {
-            if (isFinishing || isDestroyed || !viewReady) return@runOnUiThread
-            val js = "if(window.__onApiResult){window.__onApiResult(" +
-                "${JSONObject.quote(requestId)},${JSONObject.quote(json)});}"
-            webView.evaluateJavascript(js, null)
-        }
-    }
-
-    /**
-     * Enables the matching launcher activity-alias so the app icon reflects the
-     * active theme, and disables the other one.
-     */
     private fun swapLauncherAlias(light: Boolean) {
-        val pm = packageManager
-        val pkg = packageName
-        val dark = ComponentName(pkg, PortalConfig.ALIAS_DARK)
-        val lightAlias = ComponentName(pkg, PortalConfig.ALIAS_LIGHT)
-
-        val darkState = pm.getComponentEnabledSetting(dark)
-        val lightState = pm.getComponentEnabledSetting(lightAlias)
-        // Original counts DEFAULT (0) or ENABLED (1) as "on" for the dark alias.
-        val darkEnabled = darkState == PackageManager.COMPONENT_ENABLED_STATE_ENABLED ||
-            darkState == PackageManager.COMPONENT_ENABLED_STATE_DEFAULT
-        val lightEnabled = lightState == PackageManager.COMPONENT_ENABLED_STATE_ENABLED
-
-        if (light && !lightEnabled) {
-            pm.setComponentEnabledSetting(
-                lightAlias, PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
-                PackageManager.DONT_KILL_APP
-            )
-            pm.setComponentEnabledSetting(
-                dark, PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
-                PackageManager.DONT_KILL_APP
-            )
-        } else if (!light && !darkEnabled) {
-            pm.setComponentEnabledSetting(
-                dark, PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
-                PackageManager.DONT_KILL_APP
-            )
-            pm.setComponentEnabledSetting(
-                lightAlias, PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
-                PackageManager.DONT_KILL_APP
-            )
+        try {
+            val pm = packageManager
+            val dark = ComponentName(packageName, PortalConfig.ALIAS_DARK)
+            val bright = ComponentName(packageName, PortalConfig.ALIAS_LIGHT)
+            val enable = PackageManager.COMPONENT_ENABLED_STATE_ENABLED
+            val disable = PackageManager.COMPONENT_ENABLED_STATE_DISABLED
+            // No-op when the requested alias is already the enabled one.
+            val darkOn = pm.getComponentEnabledSetting(dark) == enable
+            val lightOn = pm.getComponentEnabledSetting(bright) == enable
+            if (light && !lightOn) {
+                pm.setComponentEnabledSetting(bright, enable, PackageManager.DONT_KILL_APP)
+                pm.setComponentEnabledSetting(dark, disable, PackageManager.DONT_KILL_APP)
+            } else if (!light && !darkOn) {
+                pm.setComponentEnabledSetting(dark, enable, PackageManager.DONT_KILL_APP)
+                pm.setComponentEnabledSetting(bright, disable, PackageManager.DONT_KILL_APP)
+            }
+        } catch (_: Throwable) {
+            // Some launchers/ROMs refuse the change; the icon simply stays.
         }
     }
 
-    /** WebViewClient that drives the splash/offline overlays. */
-    private inner class PortalWebViewClient : WebViewClient() {
+    // ---------------------------------------------------------------------
+    // Misc
+    // ---------------------------------------------------------------------
 
-        override fun onPageFinished(view: WebView, url: String) {
-            super.onPageFinished(view, url)
-            pageReady = true
-            splashOverlay.visibility = View.GONE
-        }
-
-        override fun onReceivedError(
-            view: WebView,
-            request: android.webkit.WebResourceRequest,
-            error: android.webkit.WebResourceError
-        ) {
-            super.onReceivedError(view, request, error)
-            if (request.isForMainFrame) {
-                splashOverlay.visibility = View.GONE
-                offlineOverlay.visibility = View.VISIBLE
-            }
-        }
-
-        override fun onReceivedHttpError(
-            view: WebView,
-            request: android.webkit.WebResourceRequest,
-            errorResponse: android.webkit.WebResourceResponse
-        ) {
-            super.onReceivedHttpError(view, request, errorResponse)
-            if (request.isForMainFrame && errorResponse.statusCode >= 500) {
-                splashOverlay.visibility = View.GONE
-                offlineOverlay.visibility = View.VISIBLE
-            }
-        }
-
-        override fun shouldOverrideUrlLoading(
-            view: WebView,
-            request: android.webkit.WebResourceRequest
-        ): Boolean {
-            val uri = request.url ?: return true
-            val scheme = (uri.scheme ?: "").lowercase()
-            val host = (uri.host ?: "").lowercase()
-
-            // Keep same-host https navigation inside the portal WebView.
-            if (scheme == "https" && host.isNotEmpty() && host == portalHost) {
-                return false
-            }
-
-            // Only these schemes are handed to the OS; anything else is ignored
-            // (matches the original's when-block).
-            if (scheme == "https" || scheme == "tg" || scheme == "mailto") {
-                try {
-                    startActivity(Intent(Intent.ACTION_VIEW, uri))
-                } catch (t: Throwable) {
-                    // No activity can handle the URI; leave it to the WebView.
-                }
-            }
-            return true
-        }
+    companion object {
+        const val TAB_NUMBER = 0
+        const val TAB_HISTORY = 1
+        const val TAB_PAYMENT = 2
+        const val TAB_LEADERBOARD = 3
+        private const val TAB_SETTINGS = 4
     }
 }

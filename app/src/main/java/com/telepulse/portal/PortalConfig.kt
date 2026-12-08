@@ -1,27 +1,24 @@
 package com.telepulse.portal
 
 /**
- * Central configuration for the SMS HUB portal shell.
+ * Central configuration for the native SMS HUB app.
  *
- * The portal is a thin WebView wrapper: the actual UI/services live on the
- * remote web app, and the native side only supplies the bridge, notifications,
- * keep-alive and updater primitives.
+ * The UI is fully native (bottom-nav + four product screens) driven by
+ * [BotApi]; the remote web app is only used as the JSON endpoint. Credentials
+ * are never stored here: the pairing token lives in [BotSession].
  */
 object PortalConfig {
 
     /**
-     * Remote portal base URL. A "/" is appended before loading.
+     * Base URL of the remote API host.
      *
-     * Points at the owner's Telegram Mini App deployment (the same frontend
-     * that `miniapp/public/` in the bot repo serves). Change this if the app is
-     * moved to another host.
+     * Points at the owner's Telegram Mini App deployment (the same backend
+     * that `miniapp/public/api.php` in the bot repo serves). Change this if the
+     * app is moved to another host.
      */
     const val PORTAL_URL = "https://dracosms.com"
 
-    /** User-Agent suffix appended to the WebView default UA. */
-    const val UA_SUFFIX = " SMSHUB/1.0.3"
-
-    /** Value sent in the X-TelePulse-App header and returned by the bridge. */
+    /** Value sent in the X-TelePulse-App header. */
     const val APP_TAG = "TelePulseAndroid/1"
 
     /**
@@ -33,9 +30,6 @@ object PortalConfig {
 
     /** Bot command the user sends to confirm a pairing code. */
     const val LOGIN_COMMAND = "login"
-
-    /** Name the JS bridge is registered under (window.<name>). */
-    const val BRIDGE_NAME = "TelePulseNative"
 
     const val VERSION_CODE = 3
     const val VERSION_NAME = "1.0.3"

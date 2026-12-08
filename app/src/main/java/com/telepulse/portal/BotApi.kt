@@ -97,18 +97,54 @@ object BotApi {
     /** `live` — one page of the global Live OTP feed. */
     fun live(page: Int, cb: Callback) = call("live", JSONObject().put("page", page), cb)
 
-    /** `assign` — takes a number for a service/country. */
-    fun assign(service: String, country: String, cb: Callback) = call(
+    /** `assign` — takes a number for a service/country (optional prefix filter). */
+    fun assign(service: String, country: String, prefix: String, cb: Callback) = call(
         "assign",
-        JSONObject().put("service", service).put("country", country),
+        JSONObject().put("service", service).put("country", country).apply {
+            if (prefix.isNotBlank()) put("prefix", prefix)
+        },
         cb
     )
 
-    /** `release` — returns the active number to stock. */
-    fun release(cb: Callback) = call("release", JSONObject(), cb)
+    /** `release` — returns one active number (or all) to stock. */
+    fun release(number: String, cb: Callback) = call(
+        "release",
+        if (number.isBlank()) JSONObject() else JSONObject().put("number", number),
+        cb
+    )
+
+    /** `change` — swaps the current number(s) for fresh ones (same service). */
+    fun change(prefix: String, cb: Callback) = call(
+        "change",
+        if (prefix.isBlank()) JSONObject() else JSONObject().put("prefix", prefix),
+        cb
+    )
+
+    /** `use_prefix` — assigns a number matching a live-feed row's prefix. */
+    fun usePrefix(service: String, countryCode: String, prefix: String, cb: Callback) = call(
+        "use_prefix",
+        JSONObject().put("service", service).put("country", countryCode).put("prefix", prefix),
+        cb
+    )
 
     /** `withdrawals` — withdrawal history. */
     fun withdrawals(cb: Callback) = call("withdrawals", JSONObject(), cb)
+
+    /** `notifications` — recent account notifications (clears the store server-side). */
+    fun notifications(cb: Callback) = call("notifications", JSONObject(), cb)
+
+    /** `refer` — the user's personal referral link. */
+    fun refer(cb: Callback) = call("refer", JSONObject(), cb)
+
+    /** `leaderboard` — one page of the OTP leaderboard for [mode]. */
+    fun leaderboard(mode: String, cb: Callback) = call(
+        "leaderboard", JSONObject().put("mode", mode), cb
+    )
+
+    /** `prefix` — stores the user's preferred number prefix. */
+    fun setPrefix(prefix: String, cb: Callback) = call(
+        "prefix", JSONObject().put("prefix", prefix), cb
+    )
 
     /** Generic action call; [action] must be one api.php accepts. */
     fun call(action: String, payload: JSONObject, cb: Callback) {
@@ -166,11 +202,25 @@ object BotApi {
                     }
                 }.orEmpty()
 
-                result = if (text.isBlank()) null else JSONObject(text)
-
-                if (result == null) {
+                if (text.isBlank()) {
                     error = "Empty response (HTTP $code)"
-                } else if (!result.optBoolean("ok", false)) {
+                } else {
+                    result = try {
+                        JSONObject(text)
+                    } catch (e: Exception) {
+                        // The server answered with HTML (a 404/500 page, a proxy
+                        // error page, ...) instead of JSON. Never surface the raw
+                        // body — the user would only see "<!DOCTYPE ...".
+                        error = when {
+                            code == 404 -> "Web endpoint not found (HTTP 404) — check the deploy"
+                            code >= 500 -> "Server error (HTTP $code)"
+                            else -> "Bad server response (HTTP $code)"
+                        }
+                        null
+                    }
+                }
+
+                if (result != null && !result.optBoolean("ok", false)) {
                     error = result.optString("error", "Request failed (HTTP $code)")
                     // A dead session should send the user back to the login screen.
                     if (code == 401 || error == "Session expired") {
