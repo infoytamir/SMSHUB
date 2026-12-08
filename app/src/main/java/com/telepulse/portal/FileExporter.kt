@@ -41,28 +41,30 @@ object FileExporter {
         name: String,
         mimeType: String,
         bytes: ByteArray
-    ): Boolean = try {
-        val values = ContentValues().apply {
-            put("_display_name", name)
-            put("mime_type", if (mimeType.isNotBlank()) mimeType else "application/octet-stream")
-            put("relative_path", Environment.DIRECTORY_DOWNLOADS)
-            put("is_pending", 1)
+    ): Boolean {
+        return try {
+            val values = ContentValues().apply {
+                put("_display_name", name)
+                put("mime_type", if (mimeType.isNotBlank()) mimeType else "application/octet-stream")
+                put("relative_path", Environment.DIRECTORY_DOWNLOADS)
+                put("is_pending", 1)
+            }
+            val resolver = context.contentResolver
+            val collection = android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI
+            val uri = resolver.insert(collection, values) ?: return false
+            val out = resolver.openOutputStream(uri)
+            if (out == null) {
+                resolver.delete(uri, null, null)
+                return false
+            }
+            out.use { it.write(bytes) }
+            values.clear()
+            values.put("is_pending", 0)
+            resolver.update(uri, values, null, null)
+            true
+        } catch (t: Throwable) {
+            false
         }
-        val resolver = context.contentResolver
-        val collection = android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI
-        val uri = resolver.insert(collection, values) ?: return false
-        val out = resolver.openOutputStream(uri)
-        if (out == null) {
-            resolver.delete(uri, null, null)
-            return false
-        }
-        out.use { it.write(bytes) }
-        values.clear()
-        values.put("is_pending", 0)
-        resolver.update(uri, values, null, null)
-        true
-    } catch (t: Throwable) {
-        false
     }
 
     @Suppress("DEPRECATION")

@@ -142,16 +142,16 @@ class MainActivity : AppCompatActivity(), ShellHost {
 
     private fun registerNav() {
         navItems[R.id.nav_number] =
-            findViewById(R.id.nav_number) to (findViewById<ImageView>(R.id.nav_number_icon) to
+            findViewById(R.id.nav_number) to (findViewById<ImageView>(R.id.nav_number_icon)!! to
                 findViewById(R.id.nav_number_label))
         navItems[R.id.nav_history] =
-            findViewById(R.id.nav_history) to (findViewById<ImageView>(R.id.nav_history_icon) to
+            findViewById(R.id.nav_history) to (findViewById<ImageView>(R.id.nav_history_icon)!! to
                 findViewById(R.id.nav_history_label))
         navItems[R.id.nav_payment] =
-            findViewById(R.id.nav_payment) to (findViewById<ImageView>(R.id.nav_payment_icon) to
+            findViewById(R.id.nav_payment) to (findViewById<ImageView>(R.id.nav_payment_icon)!! to
                 findViewById(R.id.nav_payment_label))
         navItems[R.id.nav_leaderboard] =
-            findViewById(R.id.nav_leaderboard) to (findViewById<ImageView>(R.id.nav_leaderboard_icon) to
+            findViewById(R.id.nav_leaderboard) to (findViewById<ImageView>(R.id.nav_leaderboard_icon)!! to
                 findViewById(R.id.nav_leaderboard_label))
 
         val listener = View.OnClickListener { v ->
