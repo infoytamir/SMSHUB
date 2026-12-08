@@ -20,21 +20,26 @@ jobs:
         java-version: '17'
         distribution: 'temurin'
 
-    - name: Set up Gradle
-      uses: actions/setup-gradle@v4
+    - name: Install Gradle 8.7
+      run: |
+        curl -sSL https://services.gradle.org/distributions/gradle-8.7-bin.zip -o /tmp/gradle.zip
+        unzip -q /tmp/gradle.zip -d /opt
+        echo "GRADLE_HOME=/opt/gradle-8.7" >> $GITHUB_ENV
+        echo "/opt/gradle-8.7/bin" >> $GITHUB_PATH
 
     - name: Cache Gradle packages
       uses: actions/cache@v4
       with:
         path: |
           ~/.gradle/caches
-          ~/.gradle/wrapper
-        key: ${{ runner.os }}-gradle-${{ hashFiles('**/*.gradle.kts', '**/*.gradle', '**/gradle-wrapper.properties') }}
+        key: ${{ runner.os }}-gradle-${{ hashFiles('**/*.gradle.kts', '**/*.gradle') }}
         restore-keys: |
           ${{ runner.os }}-gradle-
 
     - name: Build Debug APK
       run: gradle assembleDebug
+      env:
+        GRADLE_USER_HOME: ~/.gradle
 
     - name: Upload Debug APK
       uses: actions/upload-artifact@v4
