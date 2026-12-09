@@ -15,6 +15,7 @@ data class User(
     val id: Long = 0,
     val firstName: String = "",
     val username: String = "",
+    val photoUrl: String = "",
     val balance: Double = 0.0,
     val totalOtps: Int = 0,
     val totalRefers: Int = 0,
@@ -46,6 +47,7 @@ data class User(
                 id = o.optLong("id", 0L),
                 firstName = o.optString("first_name", ""),
                 username = o.optString("username", ""),
+                photoUrl = o.optString("photo_url", o.optString("photo", "")),
                 balance = o.optDouble("balance", 0.0),
                 totalOtps = o.optInt("total_otps", 0),
                 totalRefers = o.optInt("total_refers", 0),
@@ -76,6 +78,8 @@ data class AppConfig(
     val supportUrl: String = "",
     val otpGroupUrl: String = "",
     val botUsername: String = "",
+    val botName: String = "",
+    val botPhoto: String = "",
 ) {
     companion object {
         fun parse(o: JSONObject?): AppConfig {
@@ -105,6 +109,8 @@ data class AppConfig(
                 supportUrl = o.optString("supportUrl", ""),
                 otpGroupUrl = o.optString("otpGroupUrl", ""),
                 botUsername = o.optString("botUsername", ""),
+                botName = o.optString("botName", ""),
+                botPhoto = o.optString("botPhoto", ""),
             )
         }
     }

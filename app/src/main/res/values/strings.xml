@@ -8,15 +8,16 @@
     <string name="retry_btn">Retry</string>
 
     <!-- Sign in with the app key from the bot (/key) -->
-    <string name="login_title">Sign in with your key</string>
-    <string name="login_subtitle">Send /key to the bot in Telegram. It replies with a personal key — paste it below.</string>
+    <string name="login_title">Welcome back</string>
+    <string name="login_subtitle">Enter the 12-character app key from the bot to sign in.</string>
     <string name="login_key_hint">XXXX-XXXX-XXXX</string>
     <string name="login_sign_in">Sign in</string>
     <string name="login_checking">Checking your key…</string>
     <string name="login_success">Signed in. Opening…</string>
     <string name="login_key_incomplete">Enter the full 12-character key.</string>
-    <string name="login_need_key">Don\'t have a key yet? Get it from the bot — you can change it any time there.</string>
-    <string name="login_open_bot">Get key from bot</string>
+    <string name="login_need_key_title">Need your key?</string>
+    <string name="login_need_key">Send /key to the bot in Telegram. You can change it any time from there.</string>
+    <string name="login_open_bot">Open Telegram bot</string>
     <string name="login_error_generic">Could not reach the bot. Check your connection and try again.</string>
     <string name="login_bot_missing">Could not find the bot. Open Telegram and send /key manually.</string>
     <string name="login_no_telegram">Telegram is not installed on this device.</string>
@@ -29,6 +30,12 @@
     <string name="nav_payment">Payment</string>
     <string name="nav_leaderboard">Leaderboard</string>
     <string name="cd_menu">Menu</string>
+    <string name="cd_close">Close</string>
+    <string name="cd_profile">Profile photo</string>
+    <string name="drawer_settings">Settings</string>
+    <string name="drawer_theme">Toggle theme</string>
+    <string name="drawer_open_bot">Open bot</string>
+    <string name="drawer_sign_out">Sign out</string>
     <string name="cd_refresh">Refresh</string>
     <string name="cd_theme">Toggle theme</string>
     <string name="cd_copy">Copy</string>

@@ -176,7 +176,13 @@ class GetNumberScreen(private val shell: ShellHost) {
 
     private fun ctx() = view.context
 
-    private fun maxQty(): Int = shell.config().numReq.coerceIn(1, 20)
+    private fun maxQty(): Int {
+        // The quantity is how many numbers to allocate. Allow up to what is in
+        // stock (capped at 50) instead of the old per-request `numReq` limit.
+        val stock = shell.selectedCountry()?.count ?: 0
+        val cap = if (stock > 0) stock else MAX_QTY
+        return cap.coerceIn(1, MAX_QTY)
+    }
 
     fun refresh() {
         val max = maxQty()
@@ -276,6 +282,7 @@ class GetNumberScreen(private val shell: ShellHost) {
     private fun renderNumbers(list: List<ActiveNumber>) {
         numbersBox.removeAllViews()
         rowTimers.clear()
+        countPill.text = list.size.toString()
         empty.visibility = if (list.isEmpty()) View.VISIBLE else View.GONE
         if (list.isEmpty()) return
 
@@ -354,7 +361,7 @@ class GetNumberScreen(private val shell: ShellHost) {
         }
         if (cooldownUntil > System.currentTimeMillis()) return
 
-        shell.toast("Allocating…")
+        shell.toast("Allocating $qty number(s)…")
         shell.assign(country, prefix, qty) { ok, err ->
             if (ok) {
                 cooldownUntil = 0L
@@ -427,6 +434,7 @@ class GetNumberScreen(private val shell: ShellHost) {
         private const val KEY_REMOVE_CC = "remove_cc"
         private const val DEFAULT_TTL_SEC = 20L * 60L
         private const val DEFAULT_COOLDOWN = 8
+        private const val MAX_QTY = 50
         private val DEFAULT_SERVICE_COLOR = Color.parseColor("#F2743F")
     }
 }

@@ -59,6 +59,17 @@ class MainActivity : AppCompatActivity(), ShellHost {
     private lateinit var connDot: View
     private lateinit var connText: TextView
     private lateinit var brandName: TextView
+    private lateinit var brandAvatar: ImageView
+
+    // ---- Sidebar drawer -------------------------------------------------
+    private lateinit var drawerRoot: View
+    private lateinit var drawerPanel: View
+    private lateinit var drawerName: TextView
+    private lateinit var drawerUsername: TextView
+    private lateinit var drawerBalance: TextView
+    private lateinit var drawerAvatar: ImageView
+    private lateinit var drawerAvatarLetter: TextView
+    private var drawerOpen = false
 
     private val navItems = LinkedHashMap<Int, Pair<View, Pair<ImageView, TextView>>>()
     private val navPills = LinkedHashMap<Int, View>()
@@ -113,6 +124,7 @@ class MainActivity : AppCompatActivity(), ShellHost {
         connDot = findViewById(R.id.conn_dot)
         connText = findViewById(R.id.conn_text)
         brandName = findViewById(R.id.brand_name)
+        brandAvatar = findViewById(R.id.brand_avatar)
         offlineOverlay = findViewById(R.id.offline_overlay)
 
         appTheme = getSharedPreferences(PortalConfig.PREFS, Context.MODE_PRIVATE)
@@ -128,11 +140,12 @@ class MainActivity : AppCompatActivity(), ShellHost {
         registerNav()
         findViewById<ImageButton>(R.id.btn_refresh).setOnClickListener { refreshAll() }
         findViewById<ImageButton>(R.id.btn_theme).setOnClickListener { toggleTheme() }
-        findViewById<ImageButton>(R.id.btn_menu).setOnClickListener { showSettings() }
+        findViewById<ImageButton>(R.id.btn_menu).setOnClickListener { toggleDrawer() }
         findViewById<Button>(R.id.btn_retry).setOnClickListener {
             offlineOverlay.visibility = View.GONE
             refreshAll()
         }
+        setupDrawer()
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
@@ -231,6 +244,100 @@ class MainActivity : AppCompatActivity(), ShellHost {
         content.removeAllViews()
         content.addView(settings.view)
         settings.refresh()
+    }
+
+    // ---------------------------------------------------------------------
+    // Sidebar drawer
+    // ---------------------------------------------------------------------
+
+    private fun setupDrawer() {
+        drawerRoot = findViewById(R.id.drawer_root)
+        drawerPanel = findViewById(R.id.drawer_panel)
+        drawerName = findViewById(R.id.drawer_name)
+        drawerUsername = findViewById(R.id.drawer_username)
+        drawerBalance = findViewById(R.id.drawer_balance)
+        drawerAvatar = findViewById(R.id.drawer_avatar)
+        drawerAvatarLetter = findViewById(R.id.drawer_avatar_letter)
+
+        findViewById<View>(R.id.drawer_scrim).setOnClickListener { closeDrawer() }
+        findViewById<View>(R.id.drawer_close).setOnClickListener { closeDrawer() }
+        findViewById<View>(R.id.drawer_settings).setOnClickListener {
+            closeDrawer()
+            showSettings()
+        }
+        findViewById<View>(R.id.drawer_theme).setOnClickListener {
+            closeDrawer()
+            toggleTheme()
+        }
+        findViewById<View>(R.id.drawer_bot).setOnClickListener {
+            closeDrawer()
+            openBot()
+        }
+        findViewById<View>(R.id.drawer_signout).setOnClickListener {
+            closeDrawer()
+            signOut()
+        }
+        populateDrawer()
+    }
+
+    private fun toggleDrawer() {
+        if (drawerOpen) closeDrawer() else openDrawer()
+    }
+
+    private fun openDrawer() {
+        if (drawerOpen) return
+        drawerOpen = true
+        populateDrawer()
+        drawerRoot.animate().cancel()
+        drawerRoot.visibility = View.VISIBLE
+        drawerRoot.alpha = 0f
+        drawerRoot.animate().alpha(1f).setDuration(150).start()
+        drawerPanel.animate().cancel()
+        drawerPanel.translationX = -Ui.dp(this, 28).toFloat()
+        drawerPanel.animate().translationX(0f).setDuration(190).start()
+    }
+
+    private fun closeDrawer() {
+        if (!drawerOpen) return
+        drawerOpen = false
+        drawerRoot.animate().cancel()
+        drawerRoot.animate().alpha(0f).setDuration(130).withEndAction {
+            drawerRoot.visibility = View.GONE
+        }.start()
+    }
+
+    /** Fills the sidebar header with the signed-in user and the bot branding. */
+    private fun populateDrawer() {
+        if (!::drawerName.isInitialized) return
+        val name = user.firstName.ifBlank {
+            user.username.ifBlank { getString(R.string.app_name) }
+        }
+        drawerName.text = name
+        drawerUsername.text = if (user.username.isNotBlank()) "@${user.username}" else ""
+        drawerUsername.visibility = if (user.username.isNotBlank()) View.VISIBLE else View.GONE
+
+        val hasBalance = user.id > 0L
+        drawerBalance.visibility = if (hasBalance) View.VISIBLE else View.GONE
+        if (hasBalance) {
+            drawerBalance.text = Ui.money(symbol(), user.balance) +
+                "  ·  " + config.currency.ifBlank { "" }
+        }
+
+        // Letter avatar sits behind the photo; a loaded photo covers it.
+        drawerAvatarLetter.text = name.trim().take(1).uppercase().ifBlank { "U" }
+        drawerAvatar.visibility = View.VISIBLE
+        Images.loadCircle(user.photoUrl, drawerAvatar, 0)
+
+        applyBrand()
+    }
+
+    /** Shows the bot's own Telegram name + logo in the top bar. */
+    private fun applyBrand() {
+        val name = config.botName.ifBlank {
+            config.botUsername.ifBlank { getString(R.string.app_name) }
+        }
+        brandName.text = name
+        Images.loadCircle(config.botPhoto, brandAvatar, R.drawable.smshub_emblem)
     }
 
     // ---------------------------------------------------------------------
@@ -334,6 +441,7 @@ class MainActivity : AppCompatActivity(), ShellHost {
         if (::payment.isInitialized) payment.refresh()
         if (::leaderboard.isInitialized) leaderboard.refresh()
         if (::settings.isInitialized) settings.refresh()
+        if (::drawerName.isInitialized) populateDrawer()
     }
 
     // ---------------------------------------------------------------------
@@ -365,9 +473,8 @@ class MainActivity : AppCompatActivity(), ShellHost {
     }
 
     override fun assign(country: Country, prefix: String, qty: Int, cb: (Boolean, String) -> Unit) {
-        // api.php has no "how many" field: the bridge allocates `num_req`
-        // numbers per assign call, so the quantity stepper simply repeats the
-        // call (capped so a fast double-tap cannot mass-allocate).
+        // The bridge allocates exactly `qty` numbers in one call (replacing the
+        // previous session), so the quantity stepper maps 1:1 to active numbers.
         //
         // `service` must be the catalog slug key (Service.key), e.g.
         // "whatsapp" — NOT the display name ("WhatsApp"); the bridge matches
@@ -377,24 +484,10 @@ class MainActivity : AppCompatActivity(), ShellHost {
             cb(false, "Pick a service first")
             return
         }
-        var remaining = qty.coerceIn(1, 20)
-        fun step() {
-            if (remaining <= 0) {
-                refreshAll()
-                cb(true, "")
-                return
-            }
-            remaining--
-            BotApi.assign(serviceKey, country.key, prefix) { _, err ->
-                if (err != null) {
-                    refreshAll()
-                    cb(false, err)
-                } else {
-                    step()
-                }
-            }
+        BotApi.assign(serviceKey, country.key, prefix, qty.coerceIn(1, 50)) { _, err ->
+            refreshAll()
+            if (err != null) cb(false, err) else cb(true, "")
         }
-        step()
     }
 
     override fun changePortfolio(prefix: String, cb: (Boolean, String) -> Unit) {
@@ -461,7 +554,7 @@ class MainActivity : AppCompatActivity(), ShellHost {
     override fun signOut() {
         AlertDialog.Builder(this)
             .setTitle("Sign out?")
-            .setMessage("You will need to pair again from Telegram.")
+            .setMessage("You will need your app key from the bot to sign in again.")
             .setNegativeButton("Cancel", null)
             .setPositiveButton("Sign out") { _, _ ->
                 BotSession.clear()

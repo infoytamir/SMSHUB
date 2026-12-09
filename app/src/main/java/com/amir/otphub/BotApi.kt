@@ -91,12 +91,14 @@ object BotApi {
     /** `live` — one page of the global Live OTP feed. */
     fun live(page: Int, cb: Callback) = call("live", JSONObject().put("page", page), cb)
 
-    /** `assign` — takes a number for a service/country (optional prefix filter). */
-    fun assign(service: String, country: String, prefix: String, cb: Callback) = call(
+    /** `assign` — takes [qty] numbers for a service/country (optional prefix filter). */
+    fun assign(service: String, country: String, prefix: String, qty: Int, cb: Callback) = call(
         "assign",
-        JSONObject().put("service", service).put("country", country).apply {
-            if (prefix.isNotBlank()) put("prefix", prefix)
-        },
+        JSONObject().put("service", service).put("country", country)
+            .put("qty", qty.coerceIn(1, 50))
+            .apply {
+                if (prefix.isNotBlank()) put("prefix", prefix)
+            },
         cb
     )
 
