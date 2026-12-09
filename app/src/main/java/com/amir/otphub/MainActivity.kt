@@ -580,14 +580,17 @@ class MainActivity : AppCompatActivity(), ShellHost {
         override fun getView(position: Int, convertView: View?, parent: ViewGroup?): View {
             val v = convertView ?: Ui.inflate(ctx, R.layout.item_service, parent)
             val svc = items[position]
+            val tileV = v.findViewById<View>(R.id.svc_tile)
             val iconV = v.findViewById<ImageView>(R.id.svc_icon)
             val letterV = v.findViewById<TextView>(R.id.svc_letter)
             val res = serviceBrandIcon(svc.key, svc.name)
             if (res != null) {
+                tileV.visibility = View.VISIBLE
                 iconV.visibility = View.VISIBLE
                 letterV.visibility = View.GONE
                 iconV.setImageResource(res)
             } else {
+                tileV.visibility = View.GONE
                 iconV.visibility = View.GONE
                 letterV.visibility = View.VISIBLE
                 letterV.text = svc.name.trim().take(1).uppercase().ifBlank { "?" }
@@ -755,31 +758,43 @@ class MainActivity : AppCompatActivity(), ShellHost {
 }
 
 
-/** Brand icon drawable for a service, or null when we only have a letter badge. */
+/** Icon drawable for a service, or null when we only have a coloured letter badge. */
 private fun serviceBrandIcon(key: String, name: String): Int? {
     val n = (key + " " + name).lowercase()
     return when {
-        "facebook" in n -> R.drawable.ic_brand_facebook
-        "paypal" in n -> R.drawable.ic_brand_paypal
-        "tiktok" in n -> R.drawable.ic_brand_tiktok
+        // User-supplied full-colour app icons (shown on a white tile)
+        "facebook" in n -> R.drawable.ic_app_facebook
+        "paypal" in n -> R.drawable.ic_app_paypal
+        "tiktok" in n -> R.drawable.ic_app_tiktok_svgrepo_com
+        "whatsapp" in n -> R.drawable.ic_app_whatsapp_color_svgrepo_com
+        "telegram" in n -> R.drawable.ic_app_telegram
+        "instagram" in n -> R.drawable.ic_app_instagram
+        "google" in n -> R.drawable.ic_app_google
+        "netflix" in n -> R.drawable.ic_app_netflix
+        "discord" in n -> R.drawable.ic_app_discord
+        "spotify" in n -> R.drawable.ic_app_spotify
+        "imo" in n -> R.drawable.ic_app_imo_svgrepo_com
+        "binance" in n -> R.drawable.ic_app_binance
+        "mastercard" in n -> R.drawable.ic_app_mastercard
+        "visa" in n -> R.drawable.ic_app_visa
+        "stripe" in n -> R.drawable.ic_app_stripe
+        "slack" in n -> R.drawable.ic_app_slack
+        "meta" in n -> R.drawable.ic_app_meta
+        "microsoft" in n -> R.drawable.ic_app_microsoft
+        "openai" in n || "chatgpt" in n -> R.drawable.ic_app_openai
+        "github" in n -> R.drawable.ic_app_github
+        // Monochrome brand marks (dark/coloured glyphs, no white tile needed)
         "tinder" in n -> R.drawable.ic_brand_tinder
         "uber" in n -> R.drawable.ic_brand_uber
-        "whatsapp" in n -> R.drawable.ic_brand_whatsapp
         "ebay" in n -> R.drawable.ic_brand_ebay
-        "telegram" in n -> R.drawable.ic_brand_telegram
         "rednote" in n || "hongshu" in n -> R.drawable.ic_brand_xiaohongshu
-        "instagram" in n -> R.drawable.ic_brand_instagram
-        "youtube" in n -> R.drawable.ic_brand_youtube
-        "google" in n -> R.drawable.ic_brand_google
-        "netflix" in n -> R.drawable.ic_brand_netflix
         "snapchat" in n -> R.drawable.ic_brand_snapchat
         "signal" in n -> R.drawable.ic_brand_signal
-        "discord" in n -> R.drawable.ic_brand_discord
         "twitch" in n -> R.drawable.ic_brand_twitch
-        "spotify" in n -> R.drawable.ic_brand_spotify
         "amazon" in n -> R.drawable.ic_brand_amazon
         "steam" in n -> R.drawable.ic_brand_steam
         "linkedin" in n -> R.drawable.ic_brand_linkedin
+        "youtube" in n -> R.drawable.ic_brand_youtube
         else -> null
     }
 }
