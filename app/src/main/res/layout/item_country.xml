@@ -3,37 +3,64 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:background="?android:attr/selectableItemBackground"
-    android:clickable="true"
-    android:focusable="true"
     android:gravity="center_vertical"
     android:orientation="horizontal"
-    android:paddingHorizontal="16dp"
-    android:paddingVertical="14dp">
-
-    <ImageView
-        android:id="@+id/cty_flag"
-        android:layout_width="32dp"
-        android:layout_height="24dp"
-        android:contentDescription="@string/cd_country_flag"
-        android:scaleType="centerInside"
-        android:src="@drawable/ic_flag_placeholder" />
+    android:paddingHorizontal="14dp"
+    android:paddingVertical="12dp">
 
     <TextView
-        android:id="@+id/cty_name"
+        android:id="@+id/cty_flag"
+        android:layout_width="34dp"
+        android:layout_height="34dp"
+        android:gravity="center"
+        android:text="🌍"
+        android:textSize="22sp" />
+
+    <LinearLayout
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_marginStart="10dp"
         android:layout_weight="1"
-        android:text="Country"
-        android:textColor="@color/tp_text"
-        android:textSize="15sp"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/cty_name"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:text="Country"
+            android:textColor="@color/tp_text"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/cty_info"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:text="+000  ·  0 avail."
+            android:textColor="@color/tp_muted"
+            android:textSize="12sp" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/cty_price"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="+$0.007"
+        android:textColor="@color/tp_success"
+        android:textSize="14sp"
         android:textStyle="bold" />
 
     <TextView
-        android:id="@+id/cty_info"
+        android:id="@+id/cty_per"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="+000  ·  0 avail."
+        android:layout_marginStart="6dp"
+        android:text="per OTP"
         android:textColor="@color/tp_muted"
-        android:textSize="13sp" />
+        android:textSize="11sp" />
 </LinearLayout>

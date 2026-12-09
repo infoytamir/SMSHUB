@@ -4,80 +4,91 @@
     android:layout_height="wrap_content"
     android:layout_marginBottom="8dp"
     android:background="@drawable/bg_card"
-    android:gravity="center_vertical"
-    android:orientation="horizontal"
-    android:paddingHorizontal="14dp"
-    android:paddingVertical="10dp">
-
-    <ImageView
-        android:id="@+id/item_num_flag"
-        android:layout_width="32dp"
-        android:layout_height="24dp"
-        android:contentDescription="@string/cd_country_flag"
-        android:scaleType="centerInside"
-        android:src="@drawable/ic_flag_placeholder" />
-
-    <TextView
-        android:id="@+id/item_num_service"
-        android:layout_width="16dp"
-        android:layout_height="16dp"
-        android:layout_marginStart="8dp"
-        android:background="@drawable/bg_service_badge"
-        android:backgroundTint="#3b5998"
-        android:contentDescription="@string/cd_service_icon"
-        android:gravity="center"
-        android:text="P"
-        android:textColor="#101418"
-        android:textSize="10sp"
-        android:textStyle="bold" />
+    android:orientation="vertical">
 
     <LinearLayout
-        android:layout_width="0dp"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginStart="10dp"
-        android:layout_weight="1"
-        android:orientation="vertical">
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingHorizontal="14dp"
+        android:paddingVertical="10dp">
 
         <TextView
-            android:id="@+id/item_num_number"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:ellipsize="end"
-            android:maxLines="1"
-            android:text="+0000000000"
-            android:textColor="@color/tp_text"
-            android:textSize="16sp"
+            android:id="@+id/item_num_flag"
+            android:layout_width="30dp"
+            android:layout_height="30dp"
+            android:gravity="center"
+            android:text="🌍"
+            android:textSize="20sp" />
+
+        <TextView
+            android:id="@+id/item_num_service"
+            android:layout_width="18dp"
+            android:layout_height="18dp"
+            android:layout_marginStart="6dp"
+            android:background="@drawable/bg_service_badge"
+            android:backgroundTint="#3b5998"
+            android:gravity="center"
+            android:text="P"
+            android:textColor="#FFFFFF"
+            android:textSize="11sp"
             android:textStyle="bold" />
 
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="10dp"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/item_num_number"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="+0000000000"
+                android:textColor="@color/tp_text"
+                android:textSize="16sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/item_num_time"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:text="19:55"
+                android:textColor="@color/tp_muted"
+                android:textSize="12sp" />
+        </LinearLayout>
+
+        <ImageView
+            android:id="@+id/item_num_copy"
+            android:layout_width="32dp"
+            android:layout_height="32dp"
+            android:background="?android:attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/cd_copy"
+            android:padding="6dp"
+            android:src="@drawable/ic_copy"
+            android:tint="@color/tp_muted" />
+
         <TextView
-            android:id="@+id/item_num_time"
+            android:id="@+id/item_num_status"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
-            android:text="19:55"
-            android:textColor="@color/tp_muted"
-            android:textSize="12sp" />
+            android:background="@drawable/bg_status_wait"
+            android:paddingHorizontal="10dp"
+            android:paddingVertical="4dp"
+            android:text="Wait"
+            android:textColor="#E0A33C"
+            android:textSize="11sp"
+            android:textStyle="bold" />
     </LinearLayout>
 
-    <ImageView
-        android:id="@+id/item_num_copy"
-        android:layout_width="32dp"
-        android:layout_height="32dp"
-        android:background="?android:attr/selectableItemBackgroundBorderless"
-        android:contentDescription="@string/cd_copy"
-        android:padding="6dp"
-        android:src="@drawable/ic_copy"
-        android:tint="@color/tp_muted" />
-
-    <TextView
-        android:id="@+id/item_num_status"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:background="#4CC38A"
-        android:paddingHorizontal="6dp"
-        android:paddingVertical="2dp"
-        android:text="Wait"
-        android:textColor="#FFFFFF"
-        android:textSize="11sp"
-        android:textStyle="bold" />
+    <View
+        android:id="@+id/item_num_bar"
+        android:layout_width="match_parent"
+        android:layout_height="3dp"
+        android:background="@color/tp_orange" />
 </LinearLayout>

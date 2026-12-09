@@ -184,18 +184,29 @@ class GetNumberScreen(private val shell: ShellHost) {
         for (n in list) {
             val item = Ui.inflate(view.context, R.layout.item_number, numbersBox)
             val flag = n.flag.ifBlank { CountryCodes.flag(n.countryCode) }
-            // Flag as text emoji in ImageView fallback
-            val flagView = item.findViewById<ImageView>(R.id.item_num_flag)
-            flagView.setImageResource(R.drawable.ic_flag_placeholder)
+            item.findViewById<TextView>(R.id.item_num_flag).text = flag
 
-            // Service badge
+            // Service badge: first letter on the brand colour
             val svcBadge = item.findViewById<TextView>(R.id.item_num_service)
-            svcBadge.text = n.service.take(1).uppercase()
-            svcBadge.setBackgroundTintList(android.content.res.ColorStateList.valueOf(Color.parseColor(Ui.colorString(n.service, "#3b5998"))))
+            svcBadge.text = n.service.trim().take(1).uppercase().ifBlank { "?" }
+            svcBadge.setBackgroundTintList(
+                android.content.res.ColorStateList.valueOf(
+                    Color.parseColor(Ui.colorString(n.service, "#3b5998"))
+                )
+            )
 
             item.findViewById<TextView>(R.id.item_num_number).text = displayNumber(n)
-            item.findViewById<TextView>(R.id.item_num_time).text = Ui.ageShort(n.assignedAt)
-            item.findViewById<TextView>(R.id.item_num_status).text = "Wait"
+            item.findViewById<TextView>(R.id.item_num_time).text = Ui.ageShort(n.assignedAt) + " ago"
+
+            val status = item.findViewById<TextView>(R.id.item_num_status)
+            val hasOtp = shell.events().any { it.number == n.number }
+            if (hasOtp) {
+                status.text = "OTP"
+                status.setTextColor(Color.parseColor("#4CC38A"))
+                status.setBackgroundResource(R.drawable.bg_status_wait)
+            } else {
+                status.text = "Wait"
+            }
 
             val copied = if (removeCc) displayNumber(n) else n.number
             item.findViewById<View>(R.id.item_num_copy).setOnClickListener {
