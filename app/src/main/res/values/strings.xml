@@ -52,6 +52,11 @@
     <string name="gn_per_qty">/10</string>
     <string name="gn_cc_removed">Country code removed</string>
     <string name="gn_cc_kept">Country code shown</string>
+    <string name="gn_ratelimit">Rate limit from server: wait %1$ds</string>
+    <string name="gn_expires_in">Expires in</string>
+    <string name="gn_wait">Wait</string>
+    <string name="gn_expired">Expired</string>
+    <string name="gn_otp">OTP</string>
 
     <!-- History screen -->
     <string name="hs_title">24-Hour Live OTP History</string>

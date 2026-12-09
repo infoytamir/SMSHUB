@@ -158,4 +158,53 @@ object Ui {
             else -> fallback
         }
     }
+
+    /** Full-colour icon for a service (key/name), or null when only a letter badge exists. */
+    fun brandIcon(key: String, name: String): Int? {
+        val n = (key + " " + name).lowercase()
+        return when {
+            "facebook" in n -> R.drawable.ic_app_facebook
+            "paypal" in n -> R.drawable.ic_app_paypal
+            "tiktok" in n -> R.drawable.ic_app_tiktok_svgrepo_com
+            "whatsapp" in n -> R.drawable.ic_app_whatsapp_color_svgrepo_com
+            "telegram" in n -> R.drawable.ic_app_telegram
+            "instagram" in n -> R.drawable.ic_app_instagram
+            "google" in n -> R.drawable.ic_app_google
+            "netflix" in n -> R.drawable.ic_app_netflix
+            "discord" in n -> R.drawable.ic_app_discord
+            "spotify" in n -> R.drawable.ic_app_spotify
+            "imo" in n -> R.drawable.ic_app_imo_svgrepo_com
+            "binance" in n -> R.drawable.ic_app_binance
+            "mastercard" in n -> R.drawable.ic_app_mastercard
+            "visa" in n -> R.drawable.ic_app_visa
+            "stripe" in n -> R.drawable.ic_app_stripe
+            "slack" in n -> R.drawable.ic_app_slack
+            "meta" in n -> R.drawable.ic_app_meta
+            "microsoft" in n -> R.drawable.ic_app_microsoft
+            "openai" in n || "chatgpt" in n -> R.drawable.ic_app_openai
+            "github" in n -> R.drawable.ic_app_github
+            "tinder" in n -> R.drawable.ic_brand_tinder
+            "uber" in n -> R.drawable.ic_brand_uber
+            "ebay" in n -> R.drawable.ic_brand_ebay
+            "rednote" in n || "hongshu" in n -> R.drawable.ic_brand_xiaohongshu
+            "snapchat" in n -> R.drawable.ic_brand_snapchat
+            "signal" in n -> R.drawable.ic_brand_signal
+            "twitch" in n -> R.drawable.ic_brand_twitch
+            "amazon" in n -> R.drawable.ic_brand_amazon
+            "steam" in n -> R.drawable.ic_brand_steam
+            "linkedin" in n -> R.drawable.ic_brand_linkedin
+            "youtube" in n -> R.drawable.ic_brand_youtube
+            else -> null
+        }
+    }
+
+    /** Seconds -> "mm:ss" (or "h:mm:ss" above an hour). */
+    fun clock(totalSec: Long): String {
+        val s = totalSec.coerceAtLeast(0)
+        val h = s / 3600
+        val m = (s % 3600) / 60
+        val sec = s % 60
+        return if (h > 0) String.format(Locale.US, "%d:%02d:%02d", h, m, sec)
+        else String.format(Locale.US, "%02d:%02d", m, sec)
+    }
 }

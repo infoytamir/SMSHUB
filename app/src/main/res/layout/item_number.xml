@@ -11,84 +11,116 @@
         android:layout_height="wrap_content"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingHorizontal="14dp"
+        android:paddingHorizontal="12dp"
         android:paddingVertical="10dp">
+
+        <FrameLayout
+            android:layout_width="26dp"
+            android:layout_height="26dp">
+
+            <View
+                android:id="@+id/item_num_tile"
+                android:layout_width="26dp"
+                android:layout_height="26dp"
+                android:background="@drawable/bg_icon_tile" />
+
+            <ImageView
+                android:id="@+id/item_num_icon"
+                android:layout_width="17dp"
+                android:layout_height="17dp"
+                android:layout_gravity="center"
+                android:contentDescription="@string/cd_service_icon"
+                android:scaleType="fitCenter"
+                android:visibility="gone" />
+
+            <TextView
+                android:id="@+id/item_num_service"
+                android:layout_width="26dp"
+                android:layout_height="26dp"
+                android:layout_gravity="center"
+                android:background="@drawable/bg_service_badge"
+                android:backgroundTint="#3b5998"
+                android:gravity="center"
+                android:text="P"
+                android:textColor="#FFFFFF"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+        </FrameLayout>
 
         <TextView
             android:id="@+id/item_num_flag"
-            android:layout_width="30dp"
-            android:layout_height="30dp"
-            android:gravity="center"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="6dp"
             android:text="🌍"
-            android:textSize="20sp" />
+            android:textSize="15sp" />
 
         <TextView
-            android:id="@+id/item_num_service"
-            android:layout_width="18dp"
-            android:layout_height="18dp"
-            android:layout_marginStart="6dp"
-            android:background="@drawable/bg_service_badge"
-            android:backgroundTint="#3b5998"
-            android:gravity="center"
-            android:text="P"
-            android:textColor="#FFFFFF"
-            android:textSize="11sp"
-            android:textStyle="bold" />
-
-        <LinearLayout
+            android:id="@+id/item_num_number"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="10dp"
+            android:layout_marginStart="8dp"
             android:layout_weight="1"
-            android:orientation="vertical">
-
-            <TextView
-                android:id="@+id/item_num_number"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:ellipsize="end"
-                android:maxLines="1"
-                android:text="+0000000000"
-                android:textColor="@color/tp_text"
-                android:textSize="16sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/item_num_time"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
-                android:text="19:55"
-                android:textColor="@color/tp_muted"
-                android:textSize="12sp" />
-        </LinearLayout>
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:text="+0000000000"
+            android:textColor="@color/tp_text"
+            android:textSize="15sp"
+            android:textStyle="bold" />
 
         <ImageView
             android:id="@+id/item_num_copy"
-            android:layout_width="32dp"
-            android:layout_height="32dp"
+            android:layout_width="28dp"
+            android:layout_height="28dp"
             android:background="?android:attr/selectableItemBackgroundBorderless"
             android:contentDescription="@string/cd_copy"
             android:padding="6dp"
             android:src="@drawable/ic_copy"
             android:tint="@color/tp_muted" />
 
+        <ImageView
+            android:id="@+id/item_num_clock"
+            android:layout_width="14dp"
+            android:layout_height="14dp"
+            android:layout_marginStart="2dp"
+            android:contentDescription="@string/gn_expires_in"
+            android:src="@drawable/ic_clock"
+            android:tint="@color/tp_muted" />
+
+        <TextView
+            android:id="@+id/item_num_time"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="3dp"
+            android:text="00:00"
+            android:textColor="@color/tp_muted"
+            android:textSize="12sp" />
+
+        <View
+            android:id="@+id/item_num_dot"
+            android:layout_width="7dp"
+            android:layout_height="7dp"
+            android:layout_marginStart="8dp"
+            android:background="@drawable/bg_dot_wait" />
+
         <TextView
             android:id="@+id/item_num_status"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:background="@drawable/bg_status_wait"
-            android:paddingHorizontal="10dp"
-            android:paddingVertical="4dp"
+            android:layout_marginStart="4dp"
             android:text="Wait"
-            android:textColor="#E0A33C"
-            android:textSize="11sp"
+            android:textColor="@color/tp_warn"
+            android:textSize="12sp"
             android:textStyle="bold" />
     </LinearLayout>
 
-    <View
+    <ProgressBar
         android:id="@+id/item_num_bar"
+        style="?android:attr/progressBarStyleHorizontal"
         android:layout_width="match_parent"
         android:layout_height="3dp"
-        android:background="@color/tp_orange" />
+        android:max="100"
+        android:progress="100"
+        android:progressBackgroundTint="@color/tp_stroke"
+        android:progressTint="@color/tp_orange" />
 </LinearLayout>

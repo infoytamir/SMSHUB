@@ -583,7 +583,7 @@ class MainActivity : AppCompatActivity(), ShellHost {
             val tileV = v.findViewById<View>(R.id.svc_tile)
             val iconV = v.findViewById<ImageView>(R.id.svc_icon)
             val letterV = v.findViewById<TextView>(R.id.svc_letter)
-            val res = serviceBrandIcon(svc.key, svc.name)
+            val res = Ui.brandIcon(svc.key, svc.name)
             if (res != null) {
                 tileV.visibility = View.VISIBLE
                 iconV.visibility = View.VISIBLE
@@ -754,47 +754,5 @@ class MainActivity : AppCompatActivity(), ShellHost {
         const val TAB_PAYMENT = 2
         const val TAB_LEADERBOARD = 3
         private const val TAB_SETTINGS = 4
-    }
-}
-
-
-/** Icon drawable for a service, or null when we only have a coloured letter badge. */
-private fun serviceBrandIcon(key: String, name: String): Int? {
-    val n = (key + " " + name).lowercase()
-    return when {
-        // User-supplied full-colour app icons (shown on a white tile)
-        "facebook" in n -> R.drawable.ic_app_facebook
-        "paypal" in n -> R.drawable.ic_app_paypal
-        "tiktok" in n -> R.drawable.ic_app_tiktok_svgrepo_com
-        "whatsapp" in n -> R.drawable.ic_app_whatsapp_color_svgrepo_com
-        "telegram" in n -> R.drawable.ic_app_telegram
-        "instagram" in n -> R.drawable.ic_app_instagram
-        "google" in n -> R.drawable.ic_app_google
-        "netflix" in n -> R.drawable.ic_app_netflix
-        "discord" in n -> R.drawable.ic_app_discord
-        "spotify" in n -> R.drawable.ic_app_spotify
-        "imo" in n -> R.drawable.ic_app_imo_svgrepo_com
-        "binance" in n -> R.drawable.ic_app_binance
-        "mastercard" in n -> R.drawable.ic_app_mastercard
-        "visa" in n -> R.drawable.ic_app_visa
-        "stripe" in n -> R.drawable.ic_app_stripe
-        "slack" in n -> R.drawable.ic_app_slack
-        "meta" in n -> R.drawable.ic_app_meta
-        "microsoft" in n -> R.drawable.ic_app_microsoft
-        "openai" in n || "chatgpt" in n -> R.drawable.ic_app_openai
-        "github" in n -> R.drawable.ic_app_github
-        // Monochrome brand marks (dark/coloured glyphs, no white tile needed)
-        "tinder" in n -> R.drawable.ic_brand_tinder
-        "uber" in n -> R.drawable.ic_brand_uber
-        "ebay" in n -> R.drawable.ic_brand_ebay
-        "rednote" in n || "hongshu" in n -> R.drawable.ic_brand_xiaohongshu
-        "snapchat" in n -> R.drawable.ic_brand_snapchat
-        "signal" in n -> R.drawable.ic_brand_signal
-        "twitch" in n -> R.drawable.ic_brand_twitch
-        "amazon" in n -> R.drawable.ic_brand_amazon
-        "steam" in n -> R.drawable.ic_brand_steam
-        "linkedin" in n -> R.drawable.ic_brand_linkedin
-        "youtube" in n -> R.drawable.ic_brand_youtube
-        else -> null
     }
 }
