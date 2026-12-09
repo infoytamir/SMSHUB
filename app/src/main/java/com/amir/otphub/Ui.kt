@@ -159,43 +159,82 @@ object Ui {
         }
     }
 
-    /** Full-colour icon for a service (key/name), or null when only a letter badge exists. */
+    /**
+     * Clean brand glyph for a service (key/name), or null when we only have a
+     * coloured letter badge. Icons are single-path vectors drawn in the brand
+     * colour and shown on a white tile.
+     */
     fun brandIcon(key: String, name: String): Int? {
-        val n = (key + " " + name).lowercase()
-        return when {
-            "facebook" in n -> R.drawable.ic_app_facebook
-            "paypal" in n -> R.drawable.ic_app_paypal
-            "tiktok" in n -> R.drawable.ic_app_tiktok_svgrepo_com
-            "whatsapp" in n -> R.drawable.ic_app_whatsapp_color_svgrepo_com
-            "telegram" in n -> R.drawable.ic_app_telegram
-            "instagram" in n -> R.drawable.ic_app_instagram
-            "google" in n -> R.drawable.ic_app_google
-            "netflix" in n -> R.drawable.ic_app_netflix
-            "discord" in n -> R.drawable.ic_app_discord
-            "spotify" in n -> R.drawable.ic_app_spotify
-            "imo" in n -> R.drawable.ic_app_imo_svgrepo_com
-            "binance" in n -> R.drawable.ic_app_binance
-            "mastercard" in n -> R.drawable.ic_app_mastercard
-            "visa" in n -> R.drawable.ic_app_visa
-            "stripe" in n -> R.drawable.ic_app_stripe
-            "slack" in n -> R.drawable.ic_app_slack
-            "meta" in n -> R.drawable.ic_app_meta
-            "microsoft" in n -> R.drawable.ic_app_microsoft
-            "openai" in n || "chatgpt" in n -> R.drawable.ic_app_openai
-            "github" in n -> R.drawable.ic_app_github
-            "tinder" in n -> R.drawable.ic_brand_tinder
-            "uber" in n -> R.drawable.ic_brand_uber
-            "ebay" in n -> R.drawable.ic_brand_ebay
-            "rednote" in n || "hongshu" in n -> R.drawable.ic_brand_xiaohongshu
-            "snapchat" in n -> R.drawable.ic_brand_snapchat
-            "signal" in n -> R.drawable.ic_brand_signal
-            "twitch" in n -> R.drawable.ic_brand_twitch
-            "amazon" in n -> R.drawable.ic_brand_amazon
-            "steam" in n -> R.drawable.ic_brand_steam
-            "linkedin" in n -> R.drawable.ic_brand_linkedin
-            "youtube" in n -> R.drawable.ic_brand_youtube
-            else -> null
+        val n = (key + " " + name).lowercase().trim()
+        if (n == "x" || n.startsWith("x ") || n.endsWith(" x") || "twitter" in n) {
+            return R.drawable.ic_svc_x
         }
+        val table = listOf(
+            "whatsapp" to R.drawable.ic_svc_whatsapp,
+            "telegram" to R.drawable.ic_svc_telegram,
+            "facebook" to R.drawable.ic_svc_facebook,
+            "instagram" to R.drawable.ic_svc_instagram,
+            "linkedin" to R.drawable.ic_svc_linkedin,
+            "youtube" to R.drawable.ic_svc_youtube,
+            "snapchat" to R.drawable.ic_svc_snapchat,
+            "pinterest" to R.drawable.ic_svc_pinterest,
+            "discord" to R.drawable.ic_svc_discord,
+            "tinder" to R.drawable.ic_svc_tinder,
+            "tumblr" to R.drawable.ic_svc_tumblr,
+            "soundcloud" to R.drawable.ic_svc_soundcloud,
+            "playstation" to R.drawable.ic_svc_playstation,
+            "epic" to R.drawable.ic_svc_epicgames,
+            "roblox" to R.drawable.ic_svc_roblox,
+            "xbox" to R.drawable.ic_svc_xbox,
+            "steam" to R.drawable.ic_svc_steam,
+            "twitch" to R.drawable.ic_svc_twitch,
+            "spotify" to R.drawable.ic_svc_spotify,
+            "netflix" to R.drawable.ic_svc_netflix,
+            "hulu" to R.drawable.ic_svc_hulu,
+            "deezer" to R.drawable.ic_svc_deezer,
+            "google" to R.drawable.ic_svc_google,
+            "gmail" to R.drawable.ic_svc_gmail,
+            "microsoft" to R.drawable.ic_svc_microsoft,
+            "apple" to R.drawable.ic_svc_apple,
+            "yahoo" to R.drawable.ic_svc_yahoo,
+            "proton" to R.drawable.ic_svc_protonmail,
+            "slack" to R.drawable.ic_svc_slack,
+            "zoom" to R.drawable.ic_svc_zoom,
+            "skype" to R.drawable.ic_svc_skype,
+            "notion" to R.drawable.ic_svc_notion,
+            "openai" to R.drawable.ic_svc_openai,
+            "chatgpt" to R.drawable.ic_svc_openai,
+            "reddit" to R.drawable.ic_svc_reddit,
+            "dropbox" to R.drawable.ic_svc_dropbox,
+            "canva" to R.drawable.ic_svc_canva,
+            "figma" to R.drawable.ic_svc_figma,
+            "paypal" to R.drawable.ic_svc_paypal,
+            "binance" to R.drawable.ic_svc_binance,
+            "coinbase" to R.drawable.ic_svc_coinbase,
+            "ebay" to R.drawable.ic_svc_ebay,
+            "amazon" to R.drawable.ic_svc_amazon,
+            "aliexpress" to R.drawable.ic_svc_aliexpress,
+            "alibaba" to R.drawable.ic_svc_alibaba,
+            "shopee" to R.drawable.ic_svc_shopee,
+            "lazada" to R.drawable.ic_svc_lazada,
+            "foodpanda" to R.drawable.ic_svc_foodpanda,
+            "airbnb" to R.drawable.ic_svc_airbnb,
+            "booking" to R.drawable.ic_svc_booking,
+            "grab" to R.drawable.ic_svc_grab,
+            "gojek" to R.drawable.ic_svc_gojek,
+            "bolt" to R.drawable.ic_svc_bolt,
+            "lyft" to R.drawable.ic_svc_lyft,
+            "uber" to R.drawable.ic_svc_uber,
+            "viber" to R.drawable.ic_svc_viber,
+            "wechat" to R.drawable.ic_svc_wechat,
+            "line" to R.drawable.ic_svc_line,
+            "signal" to R.drawable.ic_svc_signal,
+            "rednote" to R.drawable.ic_svc_xiaohongshu,
+            "hongshu" to R.drawable.ic_svc_xiaohongshu,
+            "vk" to R.drawable.ic_svc_vk,
+        )
+        for ((token, res) in table) if (token in n) return res
+        return null
     }
 
     /** Seconds -> "mm:ss" (or "h:mm:ss" above an hour). */

@@ -17,10 +17,9 @@ import java.util.concurrent.Executors
  *
  *  - Telegram Mini App: `initData` signed with the bot token (not possible
  *    inside a plain Android app).
- *  - **This app:** a pairing code. [requestPairingCode] asks the bot for a
- *    6-digit code, the user sends `/login <code>` in Telegram, and
- *    [pollPairing] exchanges the confirmed code for a long-lived bearer token
- *    stored by [BotSession].
+ *  - **This app:** an app key. The user sends `/key` in Telegram, the bot
+ *    replies with a 12-character key, and [signInWithKey] exchanges it for a
+ *    long-lived bearer token stored by [BotSession].
  *
  * Every call is asynchronous: results are delivered on the main thread.
  */
@@ -41,40 +40,35 @@ object BotApi {
     }
 
     // -----------------------------------------------------------------------
-    // Pairing
+    // Sign in
     // -----------------------------------------------------------------------
 
     /**
-     * Asks the bot for a fresh pairing code.
+     * Exchanges a 12-character app key (from `/key` in the bot) for a session.
      *
-     * Result keys: `code` (6 digits), `bot` (bot username, may be empty),
-     * `expires_in` (seconds).
+     * On success the bearer token is persisted in [BotSession] and the callback
+     * receives `status = "ready"` plus the `bot` username (for the "Get key"
+     * shortcut). A wrong key comes back with `ok = false` and an `error`.
      */
-    fun requestPairingCode(cb: Callback) {
-        post(JSONObject().put("action", "auth_start"), null, cb)
-    }
-
-    /**
-     * Polls whether the code was confirmed in Telegram.
-     *
-     * [key] is the companion secret returned by [requestPairingCode]; without
-     * it the bridge answers "expired" on purpose (so codes cannot be guessed).
-     *
-     * Once confirmed the bot returns `status = "ready"` together with a
-     * `token`; that token is persisted here so callers only need to look at
-     * the status.
-     */
-    fun pollPairing(code: String, key: String, cb: Callback) {
+    fun signInWithKey(key: String, cb: Callback) {
         post(
-            JSONObject().put("action", "auth_poll").put("code", code).put("key", key),
+            JSONObject().put("action", "auth_key").put("key", key),
             null
         ) { data, error ->
-            if (data != null && data.optString("status") == "ready") {
+            if (data != null && data.optBoolean("ok", false) && data.optString("status") == "ready") {
                 val token = data.optString("token", "")
                 if (token.length == 40) BotSession.setToken(token)
             }
             cb.onResult(data, error)
         }
+    }
+
+    /**
+     * Public (unauthenticated) lookup of the bot username, so the login screen
+     * can offer an "Open bot" button before the user is signed in.
+     */
+    fun botInfo(cb: Callback) {
+        post(JSONObject().put("action", "auth_bot"), null, cb)
     }
 
     // -----------------------------------------------------------------------

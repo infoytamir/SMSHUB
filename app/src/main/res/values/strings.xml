@@ -7,17 +7,18 @@
     <string name="offline_subtitle">Unable to reach the server right now. Check your internet connection or wait a moment while the server restarts.</string>
     <string name="retry_btn">Retry</string>
 
-    <!-- Pairing with the Telegram bot -->
-    <string name="login_title">Link your account</string>
-    <string name="login_subtitle">Open Telegram, start a chat with the bot and send /login followed by the code below.</string>
-    <string name="login_code_pending">······</string>
-    <string name="login_connecting">Contacting the bot…</string>
-    <string name="login_waiting">Waiting for you to send the code in Telegram…</string>
-    <string name="login_success">Linked. Opening SMS HUB…</string>
-    <string name="login_expired">The code expired. Tap Retry for a new one.</string>
+    <!-- Sign in with the app key from the bot (/key) -->
+    <string name="login_title">Sign in with your key</string>
+    <string name="login_subtitle">Send /key to the bot in Telegram. It replies with a personal key — paste it below.</string>
+    <string name="login_key_hint">XXXX-XXXX-XXXX</string>
+    <string name="login_sign_in">Sign in</string>
+    <string name="login_checking">Checking your key…</string>
+    <string name="login_success">Signed in. Opening…</string>
+    <string name="login_key_incomplete">Enter the full 12-character key.</string>
+    <string name="login_need_key">Don\'t have a key yet? Get it from the bot — you can change it any time there.</string>
+    <string name="login_open_bot">Get key from bot</string>
     <string name="login_error_generic">Could not reach the bot. Check your connection and try again.</string>
-    <string name="login_open_bot">Open Telegram</string>
-    <string name="login_retry">Retry</string>
+    <string name="login_bot_missing">Could not find the bot. Open Telegram and send /key manually.</string>
     <string name="login_no_telegram">Telegram is not installed on this device.</string>
 
     <!-- Native shell -->
