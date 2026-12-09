@@ -8,6 +8,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
 import android.widget.FrameLayout
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import com.telepulse.portal.ActiveNumber
@@ -190,7 +191,7 @@ class GetNumberScreen(private val shell: ShellHost) {
             // Service badge
             val svcBadge = item.findViewById<TextView>(R.id.item_num_service)
             svcBadge.text = n.service.take(1).uppercase()
-            svcBadge.backgroundTint = Color.parseColor(Ui.colorString(n.service, "#3b5998"))
+            svcBadge.setBackgroundTintList(android.content.res.ColorStateList.valueOf(Color.parseColor(Ui.colorString(n.service, "#3b5998"))))
 
             item.findViewById<TextView>(R.id.item_num_number).text = displayNumber(n)
             item.findViewById<TextView>(R.id.item_num_time).text = Ui.ageShort(n.assignedAt)

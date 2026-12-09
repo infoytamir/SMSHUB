@@ -543,7 +543,7 @@ class MainActivity : AppCompatActivity(), ShellHost {
             }
         })
 
-        grid.onItemClickListener = { _, _, position, _ ->
+        grid.onItemClickListener = android.widget.AdapterView.OnItemClickListener { _, _, position, _ ->
             val item = (grid.adapter as ListAdapter).getItem(position) as HashMap<String, Any>
             val name = item["name"]?.toString() ?: ""
             val selected = svcList.firstOrNull { it.name == name }
@@ -610,7 +610,7 @@ class MainActivity : AppCompatActivity(), ShellHost {
             }
         })
 
-        list.onItemClickListener = { _, _, position, _ ->
+        list.onItemClickListener = android.widget.AdapterView.OnItemClickListener { _, _, position, _ ->
             val item = (list.adapter as ListAdapter).getItem(position) as HashMap<String, Any>
             val name = item["name"]?.toString() ?: ""
             val selected = countries.firstOrNull { it.name == name }
