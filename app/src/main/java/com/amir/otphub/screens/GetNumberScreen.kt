@@ -159,12 +159,12 @@ class GetNumberScreen(private val shell: ShellHost) {
         }
 
         view.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
-            override fun onViewAttachedToWindow(v: View?) {
+            override fun onViewAttachedToWindow(v: View) {
                 handler.removeCallbacks(ticker)
                 handler.post(ticker)
             }
 
-            override fun onViewDetachedFromWindow(v: View?) {
+            override fun onViewDetachedFromWindow(v: View) {
                 handler.removeCallbacks(ticker)
             }
         })
