@@ -43,6 +43,15 @@
     <string name="gn_empty">Tap Get Number above to allocate number(s) here.</string>
     <string name="gn_remove_cc">Remove CC</string>
     <string name="gn_price_each">each</string>
+    <string name="gn_select_service">Select service</string>
+    <string name="gn_select_country">Select country</string>
+    <string name="gn_live">LIVE CONNECTED</string>
+    <string name="gn_earn">Earn</string>
+    <string name="gn_get_number_count">Get Number</string>
+    <string name="gn_get_number_x">Get Number (×%1$d)</string>
+    <string name="gn_per_qty">/10</string>
+    <string name="gn_cc_removed">Country code removed</string>
+    <string name="gn_cc_kept">Country code shown</string>
 
     <!-- History screen -->
     <string name="hs_title">24-Hour Live OTP History</string>
@@ -75,6 +84,7 @@
     <string name="lb_empty">No entries yet — be the first today.</string>
     <string name="lb_otp">OTP</string>
     <string name="lb_rank">Rank</string>
+    <string name="cd_avatar">User avatar</string>
 
     <!-- Generic -->
     <string name="loading">Loading…</string>

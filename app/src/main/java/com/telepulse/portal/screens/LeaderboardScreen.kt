@@ -2,9 +2,13 @@ package com.telepulse.portal.screens
 
 import android.graphics.Color
 import android.view.View
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.TextView
+import coil3.Coil
+import coil3.ImageLoader
+import coil3.request.ImageRequest
 import com.telepulse.portal.LeaderBoard
 import com.telepulse.portal.LeaderRow
 import com.telepulse.portal.R
@@ -14,6 +18,7 @@ import com.telepulse.portal.Ui
 /**
  * "Leaderboard" screen: a 3-place podium, the user's own standing card and the
  * full ranked list for the selected window (today / weekly / all-time).
+ * Profile pictures are shown next to each user.
  */
 class LeaderboardScreen(private val shell: ShellHost) {
 
@@ -27,12 +32,15 @@ class LeaderboardScreen(private val shell: ShellHost) {
 
     private val meName: TextView = view.findViewById(R.id.lb_me_name)
     private val meRank: TextView = view.findViewById(R.id.lb_me_rank)
+    private val mePhoto: ImageView = view.findViewById(R.id.lb_me_photo)
     private val meBar: ProgressBar = view.findViewById(R.id.lb_me_bar)
     private val meHint: TextView = view.findViewById(R.id.lb_me_hint)
 
     private val tabToday: TextView = view.findViewById(R.id.lb_tab_today)
     private val tabWeekly: TextView = view.findViewById(R.id.lb_tab_weekly)
     private val tabAllTime: TextView = view.findViewById(R.id.lb_tab_alltime)
+
+    private val loader: ImageLoader = Coil.imageLoader(shell.context().applicationContext)
 
     private var mode = "today"
     private var loadAtMs = 0L
@@ -128,6 +136,26 @@ class LeaderboardScreen(private val shell: ShellHost) {
         return String.format("%02d:%02d:%02d", h, m, s)
     }
 
+    private fun loadProfileImage(imageView: ImageView, url: String, sizeDp: Int = 36) {
+        if (url.isBlank()) {
+            imageView.setImageResource(R.drawable.ic_avatar)
+            return
+        }
+        val context = view.context
+        val size = Ui.dp(context, sizeDp)
+        ImageRequest.Builder(context)
+            .data(url)
+            .size(size, size)
+            .crossfade(true)
+            .placeholder(R.drawable.ic_avatar)
+            .error(R.drawable.ic_avatar)
+            .target { target ->
+                imageView.setImageDrawable(target.drawable)
+            }
+            .build()
+            .let { loader.enqueue(it) }
+    }
+
     private fun renderPodium(rows: List<LeaderRow>) {
         podium.removeAllViews()
         if (rows.size < 1) return
@@ -139,6 +167,7 @@ class LeaderboardScreen(private val shell: ShellHost) {
         )
         for (row in order) {
             val item = Ui.inflate(view.context, R.layout.item_leader_podium, podium)
+            val photo = item.findViewById<ImageView>(R.id.item_pod_photo)
             item.findViewById<TextView>(R.id.item_pod_name).text = row.name
             item.findViewById<TextView>(R.id.item_pod_count).text = "${row.count} OTP"
             val rankTv = item.findViewById<TextView>(R.id.item_pod_rank)
@@ -156,6 +185,7 @@ class LeaderboardScreen(private val shell: ShellHost) {
                 2 -> rankTv.setTextColor(Color.parseColor("#C9C4CF"))
                 else -> rankTv.setTextColor(Color.parseColor("#C79A6B"))
             }
+            loadProfileImage(photo, row.photoUrl, 44)
             podium.addView(item)
         }
     }
@@ -164,11 +194,13 @@ class LeaderboardScreen(private val shell: ShellHost) {
         list.removeAllViews()
         for (row in rows) {
             val item = Ui.inflate(view.context, R.layout.item_leader_rank, list)
+            val photo = item.findViewById<ImageView>(R.id.item_lb_photo)
             item.findViewById<TextView>(R.id.item_lb_rank).text = "#${row.rank}"
             item.findViewById<TextView>(R.id.item_lb_name).text = row.name
             item.findViewById<TextView>(R.id.item_lb_sub).text =
                 if (row.sub.isNotBlank()) "ID ${row.sub}" else ""
             item.findViewById<TextView>(R.id.item_lb_count).text = "${row.count} OTP"
+            loadProfileImage(photo, row.photoUrl, 34)
             if (row.me) {
                 item.setBackgroundColor(Color.parseColor("#33241C"))
             }
@@ -180,10 +212,12 @@ class LeaderboardScreen(private val shell: ShellHost) {
         val myRank = shell.board().myRank
         if (mine == null && myRank > 0) {
             val item = Ui.inflate(view.context, R.layout.item_leader_rank, list)
+            val photo = item.findViewById<ImageView>(R.id.item_lb_photo)
             item.findViewById<TextView>(R.id.item_lb_rank).text = "#$myRank"
             item.findViewById<TextView>(R.id.item_lb_name).text = shell.user().displayName
             item.findViewById<TextView>(R.id.item_lb_sub).text = "ID ${maskId(shell.user().id)}"
             item.findViewById<TextView>(R.id.item_lb_count).text = "${shell.board().myCount} OTP"
+            loadProfileImage(photo, shell.board().myPhotoUrl, 34)
             item.setBackgroundColor(Color.parseColor("#33241C"))
             list.addView(item)
         }
@@ -195,6 +229,8 @@ class LeaderboardScreen(private val shell: ShellHost) {
         val rank = if (board.myRank > 0) board.myRank else shell.board().myRank
         val count = if (board.myCount > 0) board.myCount else shell.board().myCount
         meRank.text = if (rank > 0) "Rank #$rank" else "Unranked"
+
+        loadProfileImage(mePhoto, board.myPhotoUrl, 36)
 
         val top = board.rows.firstOrNull()?.count ?: 0
         val progress = if (top > 0) (count * 100 / top).coerceIn(0, 100) else 0

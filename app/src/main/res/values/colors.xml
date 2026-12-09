@@ -2,21 +2,21 @@
 <resources>
     <color name="tp_accent">#D46644</color>
     <color name="tp_accent_dark">#E67E5D</color>
-    <color name="tp_dark_bg">#16131A</color>
+    <color name="tp_dark_bg">#0F0F13</color>
     <color name="tp_light_bg">#EAE0D2</color>
     <color name="tp_text_light">#F7F1EA</color>
     <color name="tp_text_muted">#A6988D</color>
 
     <!-- Native shell palette -->
-    <color name="tp_surface">#1E1A22</color>
-    <color name="tp_surface_alt">#26202B</color>
-    <color name="tp_stroke">#332B3A</color>
+    <color name="tp_surface">#191A20</color>
+    <color name="tp_surface_alt">#212229</color>
+    <color name="tp_stroke">#2B2C34</color>
     <color name="tp_success">#4CC38A</color>
     <color name="tp_danger">#E5533D</color>
     <color name="tp_warn">#E0A33C</color>
     <color name="tp_info">#4C9BE5</color>
-    <color name="tp_orange">#E8794A</color>
-    <color name="tp_teal">#2FA8C9</color>
+    <color name="tp_orange">#F2743F</color>
+    <color name="tp_teal">#1E9FC4</color>
     <color name="tp_text">#F7F1EA</color>
     <color name="tp_muted">#A6988D</color>
 </resources>

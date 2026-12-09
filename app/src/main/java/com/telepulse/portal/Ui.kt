@@ -117,4 +117,25 @@ object Ui {
     /** Convenience: `obj.optString` with a trimmed fallback. */
     fun text(o: JSONObject?, key: String, fallback: String = ""): String =
         o?.optString(key, fallback) ?: fallback
+
+    /**
+     * Short badge label for a service name: known brands map to a 2–3 letter
+     * tag ("WhatsApp" → "WA"), otherwise the first letters of the words/name.
+     */
+    fun short(name: String): String {
+        val raw = name.trim()
+        if (raw.isEmpty()) return "?"
+        val lower = raw.lowercase()
+        val table = listOf(
+            "whatsapp" to "WA", "telegram" to "TG", "instagram" to "IG",
+            "facebook" to "FB", "google" to "GG", "twitter" to "X",
+            "tiktok" to "TT", "discord" to "DC", "amazon" to "AMZ",
+            "uber" to "UBR", "binance" to "BNB", "signal" to "SG",
+            "gemini" to "GEM", "tinder" to "TND", "paypal" to "PP",
+            "netflix" to "NFX", "linkedin" to "LI", "yahoo" to "YH"
+        )
+        for ((key, short) in table) if (key in lower) return short
+        val cleaned = raw.filter { it.isLetterOrDigit() }
+        return if (cleaned.isEmpty()) "?" else cleaned.take(2).uppercase()
+    }
 }

@@ -46,6 +46,7 @@ class MainActivity : AppCompatActivity(), ShellHost {
     private lateinit var brandName: TextView
 
     private val navItems = LinkedHashMap<Int, Pair<View, Pair<ImageView, TextView>>>()
+    private val navPills = LinkedHashMap<Int, View>()
 
     // ---- Screens --------------------------------------------------------
     private lateinit var getNumber: GetNumberScreen
@@ -154,6 +155,11 @@ class MainActivity : AppCompatActivity(), ShellHost {
             findViewById<View>(R.id.nav_leaderboard)!! to (findViewById<ImageView>(R.id.nav_leaderboard_icon)!! to
                 findViewById<TextView>(R.id.nav_leaderboard_label))
 
+        navPills[R.id.nav_number] = findViewById(R.id.nav_number_pill)
+        navPills[R.id.nav_history] = findViewById(R.id.nav_history_pill)
+        navPills[R.id.nav_payment] = findViewById(R.id.nav_payment_pill)
+        navPills[R.id.nav_leaderboard] = findViewById(R.id.nav_leaderboard_pill)
+
         val listener = View.OnClickListener { v ->
             when (v.id) {
                 R.id.nav_number -> selectTab(TAB_NUMBER)
@@ -189,7 +195,7 @@ class MainActivity : AppCompatActivity(), ShellHost {
     }
 
     private fun paintNav() {
-        val active = if (appTheme == PortalConfig.THEME_LIGHT) Color.parseColor("#1F1A17") else Color.parseColor("#E8794A")
+        val active = if (appTheme == PortalConfig.THEME_LIGHT) Color.parseColor("#1F1A17") else Color.parseColor("#F2743F")
         val inactive = if (appTheme == PortalConfig.THEME_LIGHT) Color.parseColor("#7D5E4C") else Color.parseColor("#A6988D")
         val map = mapOf(
             R.id.nav_number to TAB_NUMBER,
@@ -202,6 +208,7 @@ class MainActivity : AppCompatActivity(), ShellHost {
             val (icon, label) = pair.second
             icon.imageTintList = ColorStateList.valueOf(if (on) active else inactive)
             label.setTextColor(if (on) active else inactive)
+            navPills[id]?.visibility = if (on) View.VISIBLE else View.INVISIBLE
         }
     }
 
@@ -522,7 +529,7 @@ class MainActivity : AppCompatActivity(), ShellHost {
         getSharedPreferences(PortalConfig.PREFS, Context.MODE_PRIVATE).edit()
             .putString(PortalConfig.KEY_APP_THEME, appTheme).apply()
 
-        val bg = Color.parseColor(if (light) "#EAE0D2" else "#16131A")
+        val bg = Color.parseColor(if (light) "#EAE0D2" else "#0F0F13")
         val text = Color.parseColor(if (light) "#1F1A17" else "#F7F1EA")
 
         window.statusBarColor = bg

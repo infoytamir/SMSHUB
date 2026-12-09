@@ -263,6 +263,7 @@ data class LeaderRow(
     val sub: String = "",
     val count: Int = 0,
     val me: Boolean = false,
+    val photoUrl: String = "",
 ) {
     companion object {
         fun parse(o: JSONObject): LeaderRow = LeaderRow(
@@ -271,6 +272,7 @@ data class LeaderRow(
             sub = o.optString("sub", ""),
             count = o.optInt("count", 0),
             me = o.optBoolean("me", false),
+            photoUrl = o.optString("photo_url", o.optString("avatar", "")),
         )
     }
 }
@@ -282,6 +284,7 @@ data class LeaderBoard(
     val rows: List<LeaderRow> = emptyList(),
     val myCount: Int = 0,
     val myRank: Int = 0,
+    val myPhotoUrl: String = "",
     val title: String = "",
 ) {
     companion object {
@@ -301,6 +304,7 @@ data class LeaderBoard(
                 rows = rows,
                 myCount = me.optInt("count", 0),
                 myRank = me.optInt("rank", 0),
+                myPhotoUrl = me.optString("photo_url", me.optString("avatar", "")),
                 title = o.optString("title", ""),
             )
         }
