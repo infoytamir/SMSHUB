@@ -6,9 +6,9 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.TextView
-import coil3.Coil
-import coil3.ImageLoader
-import coil3.request.ImageRequest
+import coil.Coil
+import coil.ImageLoader
+import coil.request.ImageRequest
 import com.telepulse.portal.LeaderBoard
 import com.telepulse.portal.LeaderRow
 import com.telepulse.portal.R
