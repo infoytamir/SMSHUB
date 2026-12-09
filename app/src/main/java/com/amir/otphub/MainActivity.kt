@@ -149,6 +149,10 @@ class MainActivity : AppCompatActivity(), ShellHost {
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
+                if (drawerOpen) {
+                    closeDrawer()
+                    return
+                }
                 val now = System.currentTimeMillis()
                 if (now - lastBackPressMs < 1800) {
                     finish()
@@ -333,8 +337,10 @@ class MainActivity : AppCompatActivity(), ShellHost {
 
     /** Shows the bot's own Telegram name + logo in the top bar. */
     private fun applyBrand() {
-        val name = config.botName.ifBlank {
-            config.botUsername.ifBlank { getString(R.string.app_name) }
+        val name = when {
+            config.botName.isNotBlank() -> config.botName
+            config.botUsername.isNotBlank() -> "@" + config.botUsername
+            else -> getString(R.string.app_name)
         }
         brandName.text = name
         Images.loadCircle(config.botPhoto, brandAvatar, R.drawable.smshub_emblem)
