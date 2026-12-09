@@ -138,4 +138,24 @@ object Ui {
         val cleaned = raw.filter { it.isLetterOrDigit() }
         return if (cleaned.isEmpty()) "?" else cleaned.take(2).uppercase()
     }
+
+    /** Returns a brand color for a service name, or [fallback] if unknown. */
+    fun colorString(name: String, fallback: String): String {
+        val lower = name.trim().lowercase()
+        return when {
+            "melbet" in lower -> "#F2743F"
+            "facebook" in lower -> "#3b5998"
+            "paypal" in lower -> "#0070ba"
+            "tiktok" in lower -> "#FE2C55"
+            "shein" in lower -> "#FF0055"
+            "imo" in lower -> "#3EB0FF"
+            "tinder" in lower -> "#FF4035"
+            "rednote" in lower -> "#FF0000"
+            "uber" in lower -> "#000000"
+            "whatsapp" in lower -> "#25D366"
+            "dls" in lower -> "#FF0000"
+            "ebay" in lower -> "#244f8c"
+            else -> fallback
+        }
+    }
 }

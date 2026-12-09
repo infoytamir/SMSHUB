@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">SMS HUB</string>
+    <string name="app_name">SF Number Zone</string>
     <string name="app_tagline">ONE HUB  MULTIPLE NETWORKS</string>
 
     <string name="offline_title">Connection Unavailable</string>
@@ -85,8 +85,18 @@
     <string name="lb_otp">OTP</string>
     <string name="lb_rank">Rank</string>
     <string name="cd_avatar">User avatar</string>
+    <string name="cd_service_icon">Service icon</string>
+    <string name="cd_country_flag">Country flag</string>
 
     <!-- Generic -->
     <string name="loading">Loading…</string>
     <string name="generic_error">Something went wrong. Pull to refresh.</string>
+
+    <!-- Service selection modal -->
+    <string name="svc_title">All Services</string>
+    <string name="svc_search">Search bot services…</string>
+
+    <!-- Country selection modal -->
+    <string name="cty_title">Select Country</string>
+    <string name="cty_search">Search country or dial code (+880, +1…)</string>
 </resources>

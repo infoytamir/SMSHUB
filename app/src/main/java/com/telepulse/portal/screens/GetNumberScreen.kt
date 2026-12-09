@@ -183,39 +183,22 @@ class GetNumberScreen(private val shell: ShellHost) {
         for (n in list) {
             val item = Ui.inflate(view.context, R.layout.item_number, numbersBox)
             val flag = n.flag.ifBlank { CountryCodes.flag(n.countryCode) }
-            item.findViewById<TextView>(R.id.item_num_flag).text = flag
-            item.findViewById<TextView>(R.id.item_num_service).text = n.service
-            item.findViewById<TextView>(R.id.item_num_status).text = "live"
+            // Flag as text emoji in ImageView fallback
+            val flagView = item.findViewById<ImageView>(R.id.item_num_flag)
+            flagView.setImageResource(R.drawable.ic_flag_placeholder)
+
+            // Service badge
+            val svcBadge = item.findViewById<TextView>(R.id.item_num_service)
+            svcBadge.text = n.service.take(1).uppercase()
+            svcBadge.backgroundTint = Color.parseColor(Ui.colorString(n.service, "#3b5998"))
+
             item.findViewById<TextView>(R.id.item_num_number).text = displayNumber(n)
-            item.findViewById<TextView>(R.id.item_num_meta).text =
-                listOfNotNull(
-                    n.country.takeIf { it.isNotBlank() },
-                    Ui.money(shell.symbol(), n.rate, 4) + " " + view.context.getString(R.string.gn_price_each),
-                    "${n.otpCount} OTP",
-                    Ui.ageShort(n.assignedAt) + " ago"
-                ).joinToString("  ·  ")
+            item.findViewById<TextView>(R.id.item_num_time).text = Ui.ageShort(n.assignedAt)
+            item.findViewById<TextView>(R.id.item_num_status).text = "Wait"
 
             val copied = if (removeCc) displayNumber(n) else n.number
             item.findViewById<View>(R.id.item_num_copy).setOnClickListener {
                 Ui.copy(view.context, copied, "Number")
-            }
-
-            val codes = item.findViewById<LinearLayout>(R.id.item_num_codes)
-            codes.removeAllViews()
-            val matches = shell.events().filter { it.number == n.number }
-            if (matches.isEmpty()) {
-                codes.visibility = View.GONE
-            } else {
-                codes.visibility = View.VISIBLE
-                for (e in matches.take(4)) {
-                    val chip = Ui.codeChip(view.context, e.otp.ifBlank { "••••" }, live = true)
-                    chip.setOnClickListener { Ui.copy(view.context, e.otp) }
-                    val lp = LinearLayout.LayoutParams(
-                        ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT
-                    )
-                    lp.marginEnd = Ui.dp(view.context, 8)
-                    codes.addView(chip, lp)
-                }
             }
             numbersBox.addView(item)
         }

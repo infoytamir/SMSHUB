@@ -1,21 +1,33 @@
 package com.telepulse.portal
 
 import android.app.AlertDialog
+import android.app.Dialog
 import android.content.ComponentName
 import android.content.Context
 import android.content.pm.PackageManager
 import android.content.res.ColorStateList
 import android.graphics.Color
 import android.os.Bundle
+import android.text.Editable
 import android.text.InputType
+import android.text.TextWatcher
 import android.util.Base64
+import android.view.Gravity
+import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.view.Window
+import android.view.WindowManager
 import android.widget.Button
 import android.widget.EditText
+import android.widget.FrameLayout
+import android.widget.GridView
 import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.ListAdapter
+import android.widget.ListView
+import android.widget.SimpleAdapter
 import android.widget.TextView
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
@@ -28,6 +40,8 @@ import com.telepulse.portal.screens.SettingsScreen
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import java.util.HashMap
+import java.util.ArrayList
 
 /**
  * Native host for SMS HUB.
@@ -457,19 +471,88 @@ class MainActivity : AppCompatActivity(), ShellHost {
     }
 
     // ---------------------------------------------------------------------
-    // Simple pickers (service / country / prefix)
+    // Service / country pickers (modal dialogs with search + grid/list)
     // ---------------------------------------------------------------------
 
     override fun pickService() {
-        val names = services.map { it.name }.toTypedArray()
-        if (names.isEmpty()) {
+        val svcList = services
+        if (svcList.isEmpty()) {
             Ui.toast(this, "Catalog not loaded yet")
             return
         }
-        AlertDialog.Builder(this)
-            .setTitle(R.string.gn_service)
-            .setItems(names) { _, which -> setSelectedService(services[which]) }
-            .show()
+
+        val dialog = Dialog(this)
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE)
+        dialog.setContentView(R.layout.dialog_service_select)
+        dialog.window?.setLayout(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT)
+        dialog.window?.setGravity(Gravity.CENTER)
+        dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
+
+        val searchEt: EditText = dialog.findViewById(R.id.svc_search)
+        val grid: GridView = dialog.findViewById(R.id.svc_grid)
+        val closeBtn: ImageButton = dialog.findViewById(R.id.svc_close)
+
+        // Build icon map by service name
+        val iconMap = mapOf(
+            "Melbet" to R.drawable.ic_svc_melbet,
+            "Facebook" to R.drawable.ic_svc_facebook,
+            "Paypal" to R.drawable.ic_svc_paypal,
+            "Tiktok" to R.drawable.ic_svc_tiktok,
+            "Shein" to R.drawable.ic_svc_shein,
+            "IMO" to R.drawable.ic_svc_imo,
+            "Tiktok 2" to R.drawable.ic_svc_tiktok2,
+            "Tinder" to R.drawable.ic_svc_tinder,
+            "Rednote" to R.drawable.ic_svc_rednote,
+            "Uber" to R.drawable.ic_svc_uber,
+            "Whatsapp" to R.drawable.ic_svc_whatsapp,
+            "DLS" to R.drawable.ic_svc_dls,
+            "Ebay" to R.drawable.ic_svc_ebay
+        )
+
+        val items = mutableListOf<HashMap<String, Any>>()
+        for (s in svcList) {
+            val m = HashMap<String, Any>()
+            m["name"] = s.name
+            m["icon"] = iconMap[s.name] ?: R.drawable.ic_service_placeholder
+            items.add(m)
+        }
+
+        val adapter = SimpleAdapter(
+            this, items, R.layout.item_service,
+            arrayOf("name", "icon"),
+            intArrayOf(R.id.svc_name, R.id.svc_icon)
+        )
+        grid.adapter = adapter
+
+        searchEt.addTextChangedListener(object : TextWatcher {
+            override fun afterTextChanged(s: Editable?) {}
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                val query = s.toString().lowercase()
+                val filtered = mutableListOf<HashMap<String, Any>>()
+                for (item in items) {
+                    val name = item["name"]?.toString() ?: ""
+                    if (name.lowercase().contains(query)) filtered.add(item)
+                }
+                val filteredAdapter = SimpleAdapter(
+                    this@MainActivity, filtered, R.layout.item_service,
+                    arrayOf("name", "icon"),
+                    intArrayOf(R.id.svc_name, R.id.svc_icon)
+                )
+                grid.adapter = filteredAdapter
+            }
+        })
+
+        grid.onItemClickListener = { _, _, position, _ ->
+            val item = (grid.adapter as ListAdapter).getItem(position) as HashMap<String, Any>
+            val name = item["name"]?.toString() ?: ""
+            val selected = svcList.firstOrNull { it.name == name }
+            if (selected != null) setSelectedService(selected)
+            dialog.dismiss()
+        }
+
+        closeBtn.setOnClickListener { dialog.dismiss() }
+        dialog.show()
     }
 
     override fun pickCountry() {
@@ -479,14 +562,64 @@ class MainActivity : AppCompatActivity(), ShellHost {
             Ui.toast(this, "No countries for this service")
             return
         }
-        val labels = countries.map { c ->
-            val f = if (c.flag.isNotBlank()) "${c.flag} " else ""
-            "$f${c.name}  ·  ${Ui.money(symbol(), c.price)}"
-        }.toTypedArray()
-        AlertDialog.Builder(this)
-            .setTitle(R.string.gn_country)
-            .setItems(labels) { _, which -> setSelectedCountry(countries[which]) }
-            .show()
+
+        val dialog = Dialog(this)
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE)
+        dialog.setContentView(R.layout.dialog_country_select)
+        dialog.window?.setLayout(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT)
+        dialog.window?.setGravity(Gravity.CENTER)
+        dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
+
+        val searchEt: EditText = dialog.findViewById(R.id.cty_search)
+        val list: ListView = dialog.findViewById(R.id.cty_list)
+        val closeBtn: ImageButton = dialog.findViewById(R.id.cty_close)
+
+        val items = mutableListOf<HashMap<String, Any>>()
+        for (c in countries) {
+            val m = HashMap<String, Any>()
+            m["name"] = c.name
+            m["flag"] = c.flag.ifBlank { "🌍" }
+            m["info"] = "+${c.code}  ·  ${c.count} avail."
+            items.add(m)
+        }
+
+        val adapter = SimpleAdapter(
+            this, items, R.layout.item_country,
+            arrayOf("name", "flag", "info"),
+            intArrayOf(R.id.cty_name, R.id.cty_flag, R.id.cty_info)
+        )
+        list.adapter = adapter
+
+        searchEt.addTextChangedListener(object : TextWatcher {
+            override fun afterTextChanged(s: Editable?) {}
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                val query = s.toString().lowercase()
+                val filtered = mutableListOf<HashMap<String, Any>>()
+                for (item in items) {
+                    val name = item["name"]?.toString() ?: ""
+                    val info = item["info"]?.toString() ?: ""
+                    if (name.lowercase().contains(query) || info.lowercase().contains(query)) filtered.add(item)
+                }
+                val filteredAdapter = SimpleAdapter(
+                    this@MainActivity, filtered, R.layout.item_country,
+                    arrayOf("name", "flag", "info"),
+                    intArrayOf(R.id.cty_name, R.id.cty_flag, R.id.cty_info)
+                )
+                list.adapter = filteredAdapter
+            }
+        })
+
+        list.onItemClickListener = { _, _, position, _ ->
+            val item = (list.adapter as ListAdapter).getItem(position) as HashMap<String, Any>
+            val name = item["name"]?.toString() ?: ""
+            val selected = countries.firstOrNull { it.name == name }
+            if (selected != null) setSelectedCountry(selected)
+            dialog.dismiss()
+        }
+
+        closeBtn.setOnClickListener { dialog.dismiss() }
+        dialog.show()
     }
 
     override fun pickPrefix(current: String, onSet: (String) -> Unit) {
