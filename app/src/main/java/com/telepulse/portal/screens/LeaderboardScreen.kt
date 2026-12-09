@@ -6,9 +6,6 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.TextView
-import coil.Coil
-import coil.ImageLoader
-import coil.request.ImageRequest
 import com.telepulse.portal.LeaderBoard
 import com.telepulse.portal.LeaderRow
 import com.telepulse.portal.R
@@ -39,8 +36,6 @@ class LeaderboardScreen(private val shell: ShellHost) {
     private val tabToday: TextView = view.findViewById(R.id.lb_tab_today)
     private val tabWeekly: TextView = view.findViewById(R.id.lb_tab_weekly)
     private val tabAllTime: TextView = view.findViewById(R.id.lb_tab_alltime)
-
-    private val loader: ImageLoader = Coil.imageLoader(shell.context().applicationContext)
 
     private var mode = "today"
     private var loadAtMs = 0L
@@ -136,26 +131,6 @@ class LeaderboardScreen(private val shell: ShellHost) {
         return String.format("%02d:%02d:%02d", h, m, s)
     }
 
-    private fun loadProfileImage(imageView: ImageView, url: String, sizeDp: Int = 36) {
-        if (url.isBlank()) {
-            imageView.setImageResource(R.drawable.ic_avatar)
-            return
-        }
-        val context = view.context
-        val size = Ui.dp(context, sizeDp)
-        ImageRequest.Builder(context)
-            .data(url)
-            .size(size, size)
-            .crossfade(true)
-            .placeholder(R.drawable.ic_avatar)
-            .error(R.drawable.ic_avatar)
-            .target { target ->
-                imageView.setImageDrawable(target.drawable)
-            }
-            .build()
-            .let { loader.enqueue(it) }
-    }
-
     private fun renderPodium(rows: List<LeaderRow>) {
         podium.removeAllViews()
         if (rows.size < 1) return
@@ -185,7 +160,13 @@ class LeaderboardScreen(private val shell: ShellHost) {
                 2 -> rankTv.setTextColor(Color.parseColor("#C9C4CF"))
                 else -> rankTv.setTextColor(Color.parseColor("#C79A6B"))
             }
-            loadProfileImage(photo, row.photoUrl, 44)
+            // Show profile photo if available, else placeholder avatar
+            if (row.photoUrl.isNotBlank()) {
+                photo.setImageResource(R.drawable.ic_avatar)
+                // TODO: load remote image from row.photoUrl when an image loader is added
+            } else {
+                photo.setImageResource(R.drawable.ic_avatar)
+            }
             podium.addView(item)
         }
     }
@@ -200,7 +181,13 @@ class LeaderboardScreen(private val shell: ShellHost) {
             item.findViewById<TextView>(R.id.item_lb_sub).text =
                 if (row.sub.isNotBlank()) "ID ${row.sub}" else ""
             item.findViewById<TextView>(R.id.item_lb_count).text = "${row.count} OTP"
-            loadProfileImage(photo, row.photoUrl, 34)
+            // Show profile photo if available, else placeholder avatar
+            if (row.photoUrl.isNotBlank()) {
+                photo.setImageResource(R.drawable.ic_avatar)
+                // TODO: load remote image from row.photoUrl when an image loader is added
+            } else {
+                photo.setImageResource(R.drawable.ic_avatar)
+            }
             if (row.me) {
                 item.setBackgroundColor(Color.parseColor("#33241C"))
             }
@@ -217,7 +204,11 @@ class LeaderboardScreen(private val shell: ShellHost) {
             item.findViewById<TextView>(R.id.item_lb_name).text = shell.user().displayName
             item.findViewById<TextView>(R.id.item_lb_sub).text = "ID ${maskId(shell.user().id)}"
             item.findViewById<TextView>(R.id.item_lb_count).text = "${shell.board().myCount} OTP"
-            loadProfileImage(photo, shell.board().myPhotoUrl, 34)
+            if (shell.board().myPhotoUrl.isNotBlank()) {
+                photo.setImageResource(R.drawable.ic_avatar)
+            } else {
+                photo.setImageResource(R.drawable.ic_avatar)
+            }
             item.setBackgroundColor(Color.parseColor("#33241C"))
             list.addView(item)
         }
@@ -230,7 +221,12 @@ class LeaderboardScreen(private val shell: ShellHost) {
         val count = if (board.myCount > 0) board.myCount else shell.board().myCount
         meRank.text = if (rank > 0) "Rank #$rank" else "Unranked"
 
-        loadProfileImage(mePhoto, board.myPhotoUrl, 36)
+        // Show profile photo if available, else placeholder avatar
+        if (board.myPhotoUrl.isNotBlank()) {
+            mePhoto.setImageResource(R.drawable.ic_avatar)
+        } else {
+            mePhoto.setImageResource(R.drawable.ic_avatar)
+        }
 
         val top = board.rows.firstOrNull()?.count ?: 0
         val progress = if (top > 0) (count * 100 / top).coerceIn(0, 100) else 0

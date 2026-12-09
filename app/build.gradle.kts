@@ -59,5 +59,4 @@ dependencies {
     implementation("androidx.core:core-ktx:1.13.1")
     implementation("androidx.activity:activity-ktx:1.9.3")
     implementation("androidx.emoji2:emoji2:1.5.0")
-    implementation("io.coil-kt.coil:coil:2.4.0")
 }
