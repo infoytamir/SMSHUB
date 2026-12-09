@@ -1,4 +1,4 @@
-package com.telepulse.portal
+package com.amir.otphub
 
 import android.content.ClipData
 import android.content.ClipboardManager

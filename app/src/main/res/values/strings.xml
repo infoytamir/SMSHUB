@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">SF Number Zone</string>
+    <string name="app_name">OTP HUB</string>
     <string name="app_tagline">ONE HUB  MULTIPLE NETWORKS</string>
 
     <string name="offline_title">Connection Unavailable</string>

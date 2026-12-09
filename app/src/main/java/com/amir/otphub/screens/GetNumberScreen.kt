@@ -1,4 +1,4 @@
-package com.telepulse.portal.screens
+package com.amir.otphub.screens
 
 import android.app.AlertDialog
 import android.content.Context
@@ -11,12 +11,12 @@ import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
-import com.telepulse.portal.ActiveNumber
-import com.telepulse.portal.CountryCodes
-import com.telepulse.portal.Country
-import com.telepulse.portal.R
-import com.telepulse.portal.ShellHost
-import com.telepulse.portal.Ui
+import com.amir.otphub.ActiveNumber
+import com.amir.otphub.CountryCodes
+import com.amir.otphub.Country
+import com.amir.otphub.R
+import com.amir.otphub.ShellHost
+import com.amir.otphub.Ui
 
 /**
  * "Get Number" home screen: balance + earn card, service/country selectors,

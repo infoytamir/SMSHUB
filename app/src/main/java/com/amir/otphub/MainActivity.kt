@@ -1,4 +1,4 @@
-package com.telepulse.portal
+package com.amir.otphub
 
 import android.app.AlertDialog
 import android.app.Dialog
@@ -32,11 +32,11 @@ import android.widget.TextView
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.WindowCompat
-import com.telepulse.portal.screens.GetNumberScreen
-import com.telepulse.portal.screens.HistoryScreen
-import com.telepulse.portal.screens.LeaderboardScreen
-import com.telepulse.portal.screens.PaymentScreen
-import com.telepulse.portal.screens.SettingsScreen
+import com.amir.otphub.screens.GetNumberScreen
+import com.amir.otphub.screens.HistoryScreen
+import com.amir.otphub.screens.LeaderboardScreen
+import com.amir.otphub.screens.PaymentScreen
+import com.amir.otphub.screens.SettingsScreen
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale

@@ -1,4 +1,4 @@
-package com.telepulse.portal
+package com.amir.otphub
 
 /**
  * Central configuration for the native SMS HUB app.
@@ -44,8 +44,8 @@ object PortalConfig {
     const val BRAND_ASSET = "bot_brand.json"
 
     /** Activity-alias names toggled to switch the launcher icon theme. */
-    const val ALIAS_DARK = "com.telepulse.portal.LauncherDark"
-    const val ALIAS_LIGHT = "com.telepulse.portal.LauncherLight"
+    const val ALIAS_DARK = "com.amir.otphub.LauncherDark"
+    const val ALIAS_LIGHT = "com.amir.otphub.LauncherLight"
 
     /** Notification channels. */
     const val CHANNEL_OTP = "smshub_otp_alerts"
@@ -59,11 +59,11 @@ object PortalConfig {
         "Keeps SMS HUB live OTP feed active while switching between apps."
 
     /** Broadcast actions. */
-    const val ACTION_COPY_OTP = "com.telepulse.portal.action.COPY_OTP"
-    const val ACTION_START_KEEPALIVE = "com.telepulse.portal.action.START_KEEPALIVE"
-    const val ACTION_STOP_KEEPALIVE = "com.telepulse.portal.action.STOP_KEEPALIVE"
+    const val ACTION_COPY_OTP = "com.amir.otphub.action.COPY_OTP"
+    const val ACTION_START_KEEPALIVE = "com.amir.otphub.action.START_KEEPALIVE"
+    const val ACTION_STOP_KEEPALIVE = "com.amir.otphub.action.STOP_KEEPALIVE"
 
     /** FileProvider authority + update cache folder. */
-    const val FILE_PROVIDER_AUTHORITY = "com.nmzone.smshub.fileprovider"
+    const val FILE_PROVIDER_AUTHORITY = "com.amir.otphub.fileprovider"
     const val UPDATE_DIR = "updates"
 }

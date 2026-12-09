@@ -1,4 +1,4 @@
-package com.telepulse.portal
+package com.amir.otphub
 
 /**
  * ISO-3166 alpha-2 → international dial code, plus the small helpers the

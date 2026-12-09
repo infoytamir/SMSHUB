@@ -1,4 +1,4 @@
-package com.telepulse.portal
+package com.amir.otphub
 
 /**
  * Bridge between the native shell ([MainActivity]) and the individual screens.

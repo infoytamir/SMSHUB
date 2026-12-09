@@ -1,4 +1,4 @@
-package com.telepulse.portal.screens
+package com.amir.otphub.screens
 
 import android.text.Editable
 import android.text.TextWatcher
@@ -6,10 +6,10 @@ import android.view.View
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
-import com.telepulse.portal.OtpEvent
-import com.telepulse.portal.R
-import com.telepulse.portal.ShellHost
-import com.telepulse.portal.Ui
+import com.amir.otphub.OtpEvent
+import com.amir.otphub.R
+import com.amir.otphub.ShellHost
+import com.amir.otphub.Ui
 
 /**
  * "History" screen: the last 24 hours of incoming OTPs across the user's

@@ -4,11 +4,11 @@ plugins {
 }
 
 android {
-    namespace = "com.telepulse.portal"
+    namespace = "com.amir.otphub"
     compileSdk = 34
 
     defaultConfig {
-        applicationId = "com.nmzone.smshub"
+        applicationId = "com.amir.otphub"
         minSdk = 24
         targetSdk = 34
         versionCode = 3

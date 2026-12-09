@@ -1,11 +1,11 @@
-package com.telepulse.portal.screens
+package com.amir.otphub.screens
 
 import android.view.View
 import android.widget.TextView
-import com.telepulse.portal.PortalConfig
-import com.telepulse.portal.R
-import com.telepulse.portal.ShellHost
-import com.telepulse.portal.Ui
+import com.amir.otphub.PortalConfig
+import com.amir.otphub.R
+import com.amir.otphub.ShellHost
+import com.amir.otphub.Ui
 
 /**
  * Overflow / "menu" screen: account summary plus theme, refresh and sign-out

@@ -1,4 +1,4 @@
-package com.telepulse.portal
+package com.amir.otphub
 
 import android.app.Notification
 import android.app.NotificationChannel

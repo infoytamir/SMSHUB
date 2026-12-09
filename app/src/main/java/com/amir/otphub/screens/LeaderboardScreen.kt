@@ -1,4 +1,4 @@
-package com.telepulse.portal.screens
+package com.amir.otphub.screens
 
 import android.graphics.Color
 import android.view.View
@@ -6,11 +6,11 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.TextView
-import com.telepulse.portal.LeaderBoard
-import com.telepulse.portal.LeaderRow
-import com.telepulse.portal.R
-import com.telepulse.portal.ShellHost
-import com.telepulse.portal.Ui
+import com.amir.otphub.LeaderBoard
+import com.amir.otphub.LeaderRow
+import com.amir.otphub.R
+import com.amir.otphub.ShellHost
+import com.amir.otphub.Ui
 
 /**
  * "Leaderboard" screen: a 3-place podium, the user's own standing card and the

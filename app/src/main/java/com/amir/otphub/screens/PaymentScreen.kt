@@ -1,13 +1,13 @@
-package com.telepulse.portal.screens
+package com.amir.otphub.screens
 
 import android.graphics.Color
 import android.view.View
 import android.widget.LinearLayout
 import android.widget.TextView
-import com.telepulse.portal.R
-import com.telepulse.portal.ShellHost
-import com.telepulse.portal.Ui
-import com.telepulse.portal.Withdrawal
+import com.amir.otphub.R
+import com.amir.otphub.ShellHost
+import com.amir.otphub.Ui
+import com.amir.otphub.Withdrawal
 
 /**
  * "Payment" screen: balances at a glance, the "withdraw inside Telegram" note
