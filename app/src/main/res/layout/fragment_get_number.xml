@@ -19,16 +19,16 @@
             android:background="@drawable/bg_card"
             android:gravity="center_vertical"
             android:orientation="horizontal"
-            android:padding="14dp">
+            android:padding="16dp">
 
             <FrameLayout
-                android:layout_width="44dp"
-                android:layout_height="44dp"
+                android:layout_width="52dp"
+                android:layout_height="52dp"
                 android:background="@drawable/bg_balance_tile">
 
                 <ImageView
-                    android:layout_width="23dp"
-                    android:layout_height="23dp"
+                    android:layout_width="27dp"
+                    android:layout_height="27dp"
                     android:layout_gravity="center"
                     android:contentDescription="@string/gn_earned_balance"
                     android:src="@drawable/ic_wallet" />
@@ -60,17 +60,19 @@
                         android:layout_height="wrap_content"
                         android:text="0.0000"
                         android:textColor="@color/tp_text"
-                        android:textSize="24sp"
+                        android:textSize="28sp"
                         android:textStyle="bold" />
 
                     <TextView
                         android:id="@+id/gn_currency"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="6dp"
-                        android:text="USDT"
+                        android:layout_marginStart="7dp"
+                        android:gravity="center"
+                        android:text="U\nS\nD\nT"
                         android:textColor="@color/tp_muted"
-                        android:textSize="13sp" />
+                        android:textSize="10sp"
+                        android:textStyle="bold" />
                 </LinearLayout>
             </LinearLayout>
 
@@ -78,35 +80,27 @@
                 android:id="@+id/gn_earn_pill"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:background="@drawable/bg_earn_pill"
+                android:background="@drawable/bg_earn_outline"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
-                android:paddingHorizontal="12dp"
-                android:paddingVertical="8dp">
+                android:paddingHorizontal="14dp"
+                android:paddingVertical="9dp">
 
                 <ImageView
-                    android:layout_width="15dp"
-                    android:layout_height="15dp"
+                    android:layout_width="16dp"
+                    android:layout_height="16dp"
                     android:contentDescription="@string/gn_earn"
                     android:src="@drawable/ic_earn"
                     android:tint="@color/tp_success" />
 
                 <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="6dp"
-                    android:text="@string/gn_earn"
-                    android:textColor="@color/tp_success"
-                    android:textSize="12sp" />
-
-                <TextView
                     android:id="@+id/gn_earn"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="5dp"
+                    android:layout_marginStart="7dp"
                     android:text="+$0.000"
                     android:textColor="@color/tp_success"
-                    android:textSize="12sp"
+                    android:textSize="13sp"
                     android:textStyle="bold" />
             </LinearLayout>
         </LinearLayout>
@@ -223,7 +217,7 @@
                         android:layout_height="wrap_content"
                         android:layout_gravity="center"
                         android:text="🌍"
-                        android:textSize="18sp" />
+                        android:textSize="14sp" />
                 </FrameLayout>
 
                 <LinearLayout
@@ -295,33 +289,33 @@
 
             <TextView
                 android:id="@+id/gn_qty_minus"
-                android:layout_width="34dp"
-                android:layout_height="34dp"
-                android:background="@drawable/bg_pill"
+                android:layout_width="38dp"
+                android:layout_height="38dp"
+                android:background="@drawable/bg_step_btn"
                 android:gravity="center"
                 android:text="−"
                 android:textColor="@color/tp_text"
-                android:textSize="20sp" />
+                android:textSize="22sp" />
 
             <TextView
                 android:id="@+id/gn_qty_value"
-                android:layout_width="38dp"
+                android:layout_width="44dp"
                 android:layout_height="wrap_content"
                 android:gravity="center"
                 android:text="1"
                 android:textColor="@color/tp_text"
-                android:textSize="16sp"
+                android:textSize="18sp"
                 android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/gn_qty_plus"
-                android:layout_width="34dp"
-                android:layout_height="34dp"
-                android:background="@drawable/bg_pill"
+                android:layout_width="38dp"
+                android:layout_height="38dp"
+                android:background="@drawable/bg_step_btn"
                 android:gravity="center"
                 android:text="+"
                 android:textColor="@color/tp_text"
-                android:textSize="20sp" />
+                android:textSize="22sp" />
 
             <TextView
                 android:id="@+id/gn_qty_max"
@@ -382,30 +376,30 @@
             <Button
                 android:id="@+id/gn_get"
                 android:layout_width="0dp"
-                android:layout_height="46dp"
+                android:layout_height="52dp"
                 android:layout_weight="1"
-                android:background="@drawable/bg_btn_orange"
+                android:background="@drawable/bg_gn_get"
                 android:drawableStart="@drawable/ic_plus"
-                android:drawablePadding="6dp"
+                android:drawablePadding="8dp"
                 android:text="@string/gn_get_number"
                 android:textAllCaps="false"
                 android:textColor="#FFFFFFFF"
-                android:textSize="14sp"
+                android:textSize="16sp"
                 android:textStyle="bold" />
 
             <Button
                 android:id="@+id/gn_change"
                 android:layout_width="0dp"
-                android:layout_height="46dp"
+                android:layout_height="52dp"
                 android:layout_marginStart="10dp"
                 android:layout_weight="1"
-                android:background="@drawable/bg_btn_teal"
+                android:background="@drawable/bg_gn_change"
                 android:drawableStart="@drawable/ic_refresh"
-                android:drawablePadding="6dp"
+                android:drawablePadding="8dp"
                 android:text="@string/gn_change"
                 android:textAllCaps="false"
                 android:textColor="#FFFFFFFF"
-                android:textSize="14sp"
+                android:textSize="16sp"
                 android:textStyle="bold" />
         </LinearLayout>
 

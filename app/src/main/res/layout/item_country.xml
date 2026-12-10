@@ -14,7 +14,7 @@
         android:layout_height="34dp"
         android:gravity="center"
         android:text="🌍"
-        android:textSize="22sp" />
+        android:textSize="16sp" />
 
     <LinearLayout
         android:layout_width="0dp"

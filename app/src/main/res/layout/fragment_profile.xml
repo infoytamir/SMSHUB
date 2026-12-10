@@ -360,7 +360,7 @@
                         android:layout_height="wrap_content"
                         android:layout_gravity="center"
                         android:text="🇺🇸"
-                        android:textSize="19sp" />
+                        android:textSize="15sp" />
                 </FrameLayout>
 
                 <LinearLayout

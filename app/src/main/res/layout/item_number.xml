@@ -54,7 +54,7 @@
             android:layout_height="wrap_content"
             android:layout_marginStart="6dp"
             android:text="🌍"
-            android:textSize="15sp" />
+            android:textSize="13sp" />
 
         <TextView
             android:id="@+id/item_num_number"

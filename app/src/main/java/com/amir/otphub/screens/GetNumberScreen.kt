@@ -190,7 +190,8 @@ class GetNumberScreen(private val shell: ShellHost) {
 
         val user = shell.user()
         balance.text = Ui.money(shell.symbol(), user.balance)
-        currency.text = shell.config().currency.ifBlank { "" }
+        val cur = shell.config().currency.trim()
+        currency.text = if (cur.isEmpty()) "" else cur.uppercase().chunked(1).joinToString("\n")
         earn.text = "+" + Ui.money(shell.symbol(), user.earned)
         paintToggle()
 
