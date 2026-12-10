@@ -8,6 +8,7 @@ import android.widget.ProgressBar
 import android.widget.TextView
 import com.amir.otphub.LeaderBoard
 import com.amir.otphub.LeaderRow
+import com.amir.otphub.Images
 import com.amir.otphub.R
 import com.amir.otphub.ShellHost
 import com.amir.otphub.Ui
@@ -161,12 +162,7 @@ class LeaderboardScreen(private val shell: ShellHost) {
                 else -> rankTv.setTextColor(Color.parseColor("#C79A6B"))
             }
             // Show profile photo if available, else placeholder avatar
-            if (row.photoUrl.isNotBlank()) {
-                photo.setImageResource(R.drawable.ic_avatar)
-                // TODO: load remote image from row.photoUrl when an image loader is added
-            } else {
-                photo.setImageResource(R.drawable.ic_avatar)
-            }
+            Images.loadCircle(row.photoUrl, photo, R.drawable.ic_avatar)
             podium.addView(item)
         }
     }
@@ -182,12 +178,7 @@ class LeaderboardScreen(private val shell: ShellHost) {
                 if (row.sub.isNotBlank()) "ID ${row.sub}" else ""
             item.findViewById<TextView>(R.id.item_lb_count).text = "${row.count} OTP"
             // Show profile photo if available, else placeholder avatar
-            if (row.photoUrl.isNotBlank()) {
-                photo.setImageResource(R.drawable.ic_avatar)
-                // TODO: load remote image from row.photoUrl when an image loader is added
-            } else {
-                photo.setImageResource(R.drawable.ic_avatar)
-            }
+            Images.loadCircle(row.photoUrl, photo, R.drawable.ic_avatar)
             if (row.me) {
                 item.setBackgroundColor(Color.parseColor("#33241C"))
             }
@@ -204,11 +195,11 @@ class LeaderboardScreen(private val shell: ShellHost) {
             item.findViewById<TextView>(R.id.item_lb_name).text = shell.user().displayName
             item.findViewById<TextView>(R.id.item_lb_sub).text = "ID ${maskId(shell.user().id)}"
             item.findViewById<TextView>(R.id.item_lb_count).text = "${shell.board().myCount} OTP"
-            if (shell.board().myPhotoUrl.isNotBlank()) {
-                photo.setImageResource(R.drawable.ic_avatar)
-            } else {
-                photo.setImageResource(R.drawable.ic_avatar)
-            }
+            val u = shell.user()
+            val proxy = Ui.avatarProxy(u.id, u.username)
+            val primary = proxy.ifBlank { shell.board().myPhotoUrl.ifBlank { u.photoUrl } }
+            Images.loadCircle(primary, photo, R.drawable.ic_avatar,
+                u.photoUrl.takeIf { proxy.isNotBlank() })
             item.setBackgroundColor(Color.parseColor("#33241C"))
             list.addView(item)
         }
@@ -221,12 +212,11 @@ class LeaderboardScreen(private val shell: ShellHost) {
         val count = if (board.myCount > 0) board.myCount else shell.board().myCount
         meRank.text = if (rank > 0) "Rank #$rank" else "Unranked"
 
-        // Show profile photo if available, else placeholder avatar
-        if (board.myPhotoUrl.isNotBlank()) {
-            mePhoto.setImageResource(R.drawable.ic_avatar)
-        } else {
-            mePhoto.setImageResource(R.drawable.ic_avatar)
-        }
+        // Use the server avatar proxy for the current user (their uid is known).
+        val proxy = Ui.avatarProxy(user.id, user.username)
+        val myPhoto = proxy.ifBlank { board.myPhotoUrl.ifBlank { user.photoUrl } }
+        Images.loadCircle(myPhoto, mePhoto, R.drawable.ic_avatar,
+            user.photoUrl.takeIf { proxy.isNotBlank() })
 
         val top = board.rows.firstOrNull()?.count ?: 0
         val progress = if (top > 0) (count * 100 / top).coerceIn(0, 100) else 0

@@ -9,7 +9,6 @@ import android.os.Looper
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
-import android.widget.Button
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
@@ -49,7 +48,8 @@ class GetNumberScreen(private val shell: ShellHost) {
     private val prefixTv: TextView = view.findViewById(R.id.gn_prefix)
     private val qtyValue: TextView = view.findViewById(R.id.gn_qty_value)
     private val qtyMax: TextView = view.findViewById(R.id.gn_qty_max)
-    private val getBtn: Button = view.findViewById(R.id.gn_get)
+    private val getBtn: View = view.findViewById(R.id.gn_get)
+    private val getLabel: TextView = view.findViewById(R.id.gn_get_label)
     private val qtyMinus: TextView = view.findViewById(R.id.gn_qty_minus)
     private val qtyPlus: TextView = view.findViewById(R.id.gn_qty_plus)
 
@@ -243,7 +243,7 @@ class GetNumberScreen(private val shell: ShellHost) {
         }
         qtyValue.text = "$qty"
         qtyMax.text = "/${maxQty()}"
-        getBtn.text = ctx().getString(R.string.gn_get_number_x, qty)
+        getLabel.text = ctx().getString(R.string.gn_get_number_x, qty)
     }
 
     private fun countrySubtitle(c: Country?): String {
