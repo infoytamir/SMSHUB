@@ -36,6 +36,28 @@
     <string name="drawer_theme">Toggle theme</string>
     <string name="drawer_open_bot">Open bot</string>
     <string name="drawer_sign_out">Sign out</string>
+    <string name="drawer_profile">Profile</string>
+
+    <!-- Profile screen -->
+    <string name="profile_bot_label">Bot</string>
+    <string name="profile_today_otps">Today OTPs</string>
+    <string name="profile_total_otps">Total OTPs</string>
+    <string name="profile_pending">Pending</string>
+    <string name="profile_referral">Referral Program</string>
+    <string name="profile_invited">Invited</string>
+    <string name="profile_earned">Earned</string>
+    <string name="profile_language">Language</string>
+    <string name="profile_appearance">Appearance</string>
+    <string name="profile_keepalive">Background Keep-Alive</string>
+    <string name="profile_keepalive_sub">Keep the live OTP feed running</string>
+    <string name="profile_update">Check for Update</string>
+    <string name="profile_signout">Disconnect / Log Out</string>
+    <string name="profile_lang_value">English</string>
+    <string name="profile_theme_dark">Dark</string>
+    <string name="profile_theme_light">Light</string>
+    <string name="profile_uptodate">You are on the latest version</string>
+    <string name="profile_keepalive_on">Background keep-alive enabled</string>
+    <string name="profile_ref_copied">Referral link copied</string>
     <string name="cd_refresh">Refresh</string>
     <string name="cd_theme">Toggle theme</string>
     <string name="cd_copy">Copy</string>

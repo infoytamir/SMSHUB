@@ -37,6 +37,7 @@ import com.amir.otphub.screens.GetNumberScreen
 import com.amir.otphub.screens.HistoryScreen
 import com.amir.otphub.screens.LeaderboardScreen
 import com.amir.otphub.screens.PaymentScreen
+import com.amir.otphub.screens.ProfileScreen
 import com.amir.otphub.screens.SettingsScreen
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -80,6 +81,7 @@ class MainActivity : AppCompatActivity(), ShellHost {
     private lateinit var payment: PaymentScreen
     private lateinit var leaderboard: LeaderboardScreen
     private lateinit var settings: SettingsScreen
+    private lateinit var profile: ProfileScreen
 
     private var currentTab = TAB_NUMBER
 
@@ -136,6 +138,7 @@ class MainActivity : AppCompatActivity(), ShellHost {
         payment = PaymentScreen(this)
         leaderboard = LeaderboardScreen(this)
         settings = SettingsScreen(this)
+        profile = ProfileScreen(this)
 
         registerNav()
         findViewById<ImageButton>(R.id.btn_refresh).setOnClickListener { refreshAll() }
@@ -250,6 +253,12 @@ class MainActivity : AppCompatActivity(), ShellHost {
         settings.refresh()
     }
 
+    private fun showProfile() {
+        content.removeAllViews()
+        content.addView(profile.view)
+        profile.refresh()
+    }
+
     // ---------------------------------------------------------------------
     // Sidebar drawer
     // ---------------------------------------------------------------------
@@ -265,6 +274,10 @@ class MainActivity : AppCompatActivity(), ShellHost {
 
         findViewById<View>(R.id.drawer_scrim).setOnClickListener { closeDrawer() }
         findViewById<View>(R.id.drawer_close).setOnClickListener { closeDrawer() }
+        findViewById<View>(R.id.drawer_profile).setOnClickListener {
+            closeDrawer()
+            showProfile()
+        }
         findViewById<View>(R.id.drawer_settings).setOnClickListener {
             closeDrawer()
             showSettings()
@@ -447,6 +460,7 @@ class MainActivity : AppCompatActivity(), ShellHost {
         if (::payment.isInitialized) payment.refresh()
         if (::leaderboard.isInitialized) leaderboard.refresh()
         if (::settings.isInitialized) settings.refresh()
+        if (::profile.isInitialized) profile.refresh()
         if (::drawerName.isInitialized) populateDrawer()
     }
 
@@ -528,6 +542,20 @@ class MainActivity : AppCompatActivity(), ShellHost {
         val u = config.botUsername
         if (u.isNotBlank()) Ui.openUrl(this, "https://t.me/$u")
         else Ui.openUrl(this, PortalConfig.PORTAL_URL)
+    }
+
+    override fun enableKeepAlive() {
+        try {
+            PortalKeepAliveService.start(
+                this,
+                config.botName.ifBlank {
+                    config.botUsername.ifBlank { getString(R.string.app_name) }
+                }
+            )
+            Ui.toast(this, getString(R.string.profile_keepalive_on))
+        } catch (t: Throwable) {
+            Ui.toast(this, "Could not start background keep-alive")
+        }
     }
 
     override fun exportHistoryCsv() {

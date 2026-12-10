@@ -182,13 +182,7 @@ class GetNumberScreen(private val shell: ShellHost) {
 
     private fun ctx() = view.context
 
-    private fun maxQty(): Int {
-        // The quantity is how many numbers to allocate. Allow up to what is in
-        // stock (capped at 50) instead of the old per-request `numReq` limit.
-        val stock = shell.selectedCountry()?.count ?: 0
-        val cap = if (stock > 0) stock else MAX_QTY
-        return cap.coerceIn(1, MAX_QTY)
-    }
+    private fun maxQty(): Int = shell.config().numReq.coerceIn(1, 20)
 
     fun refresh() {
         val max = maxQty()
@@ -431,7 +425,6 @@ class GetNumberScreen(private val shell: ShellHost) {
         private const val PREFS = "smshub_prefs"
         private const val KEY_REMOVE_CC = "remove_cc"
         private const val DEFAULT_COOLDOWN = 8
-        private const val MAX_QTY = 50
         private val DEFAULT_SERVICE_COLOR = Color.parseColor("#F2743F")
     }
 }

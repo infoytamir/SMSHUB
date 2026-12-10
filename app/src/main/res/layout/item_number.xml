@@ -71,13 +71,14 @@
 
         <ImageView
             android:id="@+id/item_num_copy"
-            android:layout_width="28dp"
-            android:layout_height="28dp"
-            android:background="?android:attr/selectableItemBackgroundBorderless"
+            android:layout_width="30dp"
+            android:layout_height="30dp"
+            android:layout_marginStart="4dp"
+            android:background="@drawable/bg_pill"
             android:contentDescription="@string/cd_copy"
-            android:padding="6dp"
+            android:padding="7dp"
             android:src="@drawable/ic_copy"
-            android:tint="@color/tp_muted" />
+            android:tint="@color/tp_text" />
 
         <ImageView
             android:id="@+id/item_num_clock"

@@ -47,6 +47,7 @@ interface ShellHost {
 
     fun refreshAll()
     fun openBot()
+    fun enableKeepAlive()
     fun exportHistoryCsv()
     fun signOut()
     fun setTheme(theme: String)
