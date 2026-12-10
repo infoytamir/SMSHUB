@@ -176,6 +176,7 @@ data class ActiveNumber(
     val rate: Double = 0.0,
     val otpCount: Int = 0,
     val assignedAt: Double = 0.0,
+    val expiresAt: Double = 0.0,
 ) {
     companion object {
         fun parse(o: JSONObject): ActiveNumber = ActiveNumber(
@@ -189,6 +190,7 @@ data class ActiveNumber(
             rate = o.optDouble("rate", 0.0),
             otpCount = o.optInt("otp_count", 0),
             assignedAt = o.optDouble("assigned_at", 0.0),
+            expiresAt = o.optDouble("expires_at", 0.0),
         )
     }
 }

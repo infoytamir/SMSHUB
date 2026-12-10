@@ -66,9 +66,6 @@ class GetNumberScreen(private val shell: ShellHost) {
     private var qty = 1
     private var removeCc = false
 
-    /** How long an allocated number stays usable (seconds). */
-    private var ttlSec: Long = DEFAULT_TTL_SEC
-
     /** Millisecond timestamp until which "Get Number" stays disabled. */
     private var cooldownUntil = 0L
 
@@ -82,7 +79,8 @@ class GetNumberScreen(private val shell: ShellHost) {
         val bar: ProgressBar,
         val status: TextView,
         val dot: View,
-        val assignedAt: Double
+        val assignedAt: Double,
+        val expiresAt: Double
     )
 
     private val rowTimers = mutableListOf<RowTimer>()
@@ -94,15 +92,23 @@ class GetNumberScreen(private val shell: ShellHost) {
             val nowSec = nowMs / 1000.0
 
             for (r in rowTimers) {
-                val elapsed = (nowSec - r.assignedAt).coerceAtLeast(0.0)
-                val remain = (ttlSec - elapsed).toLong().coerceAtLeast(0L)
-                r.time.text = Ui.clock(remain)
-                r.bar.progress = ((remain * 100) / ttlSec).toInt().coerceIn(0, 100)
-                if (remain <= 0L) {
-                    r.status.text = ctx().getString(R.string.gn_expired)
-                    r.status.setTextColor(Ui.color("#5C5D66", Color.GRAY))
-                    r.dot.setBackgroundResource(R.drawable.bg_dot_off)
-                    r.bar.progressTintList = ColorStateList.valueOf(Ui.color("#5C5D66", Color.GRAY))
+                if (r.expiresAt > 0.0) {
+                    val remain = (r.expiresAt - nowSec).coerceAtLeast(0.0)
+                    val total = (r.expiresAt - r.assignedAt).coerceAtLeast(1.0)
+                    r.time.text = Ui.clock(remain.toLong())
+                    r.bar.progress = ((remain / total) * 100).toInt().coerceIn(0, 100)
+                    if (remain <= 0.0) {
+                        r.status.text = ctx().getString(R.string.gn_expired)
+                        r.status.setTextColor(Ui.color("#5C5D66", Color.GRAY))
+                        r.dot.setBackgroundResource(R.drawable.bg_dot_off)
+                        r.bar.progressTintList =
+                            ColorStateList.valueOf(Ui.color("#5C5D66", Color.GRAY))
+                    }
+                } else {
+                    // Server has no expiry timer configured: the number stays
+                    // active, so show a full bar and an "unlimited" clock.
+                    r.time.text = "∞"
+                    r.bar.progress = 100
                 }
             }
 
@@ -286,14 +292,6 @@ class GetNumberScreen(private val shell: ShellHost) {
         empty.visibility = if (list.isEmpty()) View.VISIBLE else View.GONE
         if (list.isEmpty()) return
 
-        // Numbers are handed out with the same lifetime; trust the newest one.
-        val newest = list.maxOfOrNull { it.assignedAt } ?: 0.0
-        if (newest > 0.0) {
-            val elapsed = (System.currentTimeMillis() / 1000.0 - newest).toLong()
-            // Keep the full window unless the server already told us it is shorter.
-            ttlSec = DEFAULT_TTL_SEC.coerceAtLeast(elapsed + 1)
-        }
-
         val hasOtpByNumber = shell.events().groupBy { it.number }
 
         for (n in list) {
@@ -343,7 +341,7 @@ class GetNumberScreen(private val shell: ShellHost) {
 
             val timeView = item.findViewById<TextView>(R.id.item_num_time)
             val bar = item.findViewById<ProgressBar>(R.id.item_num_bar)
-            rowTimers.add(RowTimer(timeView, bar, status, dot, n.assignedAt))
+            rowTimers.add(RowTimer(timeView, bar, status, dot, n.assignedAt, n.expiresAt))
 
             numbersBox.addView(item)
         }
@@ -432,7 +430,6 @@ class GetNumberScreen(private val shell: ShellHost) {
     companion object {
         private const val PREFS = "smshub_prefs"
         private const val KEY_REMOVE_CC = "remove_cc"
-        private const val DEFAULT_TTL_SEC = 20L * 60L
         private const val DEFAULT_COOLDOWN = 8
         private const val MAX_QTY = 50
         private val DEFAULT_SERVICE_COLOR = Color.parseColor("#F2743F")
