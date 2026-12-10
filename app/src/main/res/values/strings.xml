@@ -21,6 +21,24 @@
     <string name="login_error_generic">Could not reach the bot. Check your connection and try again.</string>
     <string name="login_bot_missing">Could not find the bot. Open Telegram and send /key manually.</string>
     <string name="login_no_telegram">Telegram is not installed on this device.</string>
+    <string name="login_access_key">App / Web Access Key</string>
+    <string name="login_chars">12 CHARS</string>
+    <string name="login_paste">Paste</string>
+    <string name="login_connect">Connect Portal</string>
+    <string name="login_step1">Open your Telegram Bot</string>
+    <string name="login_step2">Tap My Account in the bot menu</string>
+    <string name="login_step3">Copy your 12-character App/Web Key and paste above</string>
+    <string name="login_open">Open</string>
+    <string name="login_vault">Saved Bots (Key Vault)</string>
+    <string name="login_saved_empty">No saved keys yet.</string>
+    <string name="login_english">English</string>
+    <string name="login_dark">Dark</string>
+    <string name="login_light">Light</string>
+    <string name="login_theme">Theme</string>
+    <string name="login_powered">Powered By OTP HUB</string>
+    <string name="login_clipboard_empty">Clipboard is empty or has no key.</string>
+    <string name="login_key_removed">Key removed from the vault.</string>
+    <string name="login_language">Language</string>
 
     <!-- Native shell -->
     <string name="conn_live">Live Connected</string>
@@ -95,7 +113,8 @@
     <string name="hs_new">New</string>
     <string name="hs_24h">24h</string>
     <string name="hs_filter">Filter 24h history…</string>
-    <string name="hs_empty">No OTPs in the last 24 hours yet.</string>
+    <string name="hs_empty">No OTP messages yet.</string>
+    <string name="hs_remove_cc">Remove CC</string>
 
     <!-- Payment screen -->
     <string name="pay_balance">Earned Balance</string>

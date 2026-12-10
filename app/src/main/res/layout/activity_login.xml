@@ -2,116 +2,203 @@
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/tp_dark_bg"
+    android:background="@drawable/bg_login_scene"
     android:fillViewport="true">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:gravity="center_horizontal"
         android:orientation="vertical"
-        android:paddingHorizontal="24dp"
-        android:paddingTop="48dp"
-        android:paddingBottom="28dp">
+        android:paddingHorizontal="18dp"
+        android:paddingTop="40dp"
+        android:paddingBottom="24dp">
 
+        <!-- Logo + wordmark -->
         <FrameLayout
-            android:layout_width="86dp"
-            android:layout_height="86dp"
-            android:background="@drawable/bg_balance_tile">
+            android:layout_width="92dp"
+            android:layout_height="92dp"
+            android:layout_gravity="center_horizontal"
+            android:background="@drawable/bg_login_logo_tile">
 
             <ImageView
-                android:layout_width="52dp"
-                android:layout_height="52dp"
+                android:layout_width="58dp"
+                android:layout_height="58dp"
                 android:layout_gravity="center"
                 android:contentDescription="@string/app_name"
                 android:scaleType="fitCenter"
                 android:src="@mipmap/ic_launcher_dark" />
         </FrameLayout>
 
-        <TextView
+        <LinearLayout
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:layout_gravity="center_horizontal"
             android:layout_marginTop="16dp"
-            android:letterSpacing="0.06"
-            android:text="@string/app_name"
-            android:textColor="@color/tp_text_light"
-            android:textSize="24sp"
-            android:textStyle="bold" />
+            android:orientation="horizontal">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:letterSpacing="0.02"
+                android:text="OTP"
+                android:textColor="@color/tp_text_light"
+                android:textSize="30sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:letterSpacing="0.02"
+                android:text=" HUB"
+                android:textColor="@color/tp_orange"
+                android:textSize="30sp"
+                android:textStyle="bold" />
+        </LinearLayout>
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="5dp"
-            android:letterSpacing="0.14"
+            android:layout_gravity="center_horizontal"
+            android:layout_marginTop="7dp"
+            android:letterSpacing="0.3"
             android:text="@string/app_tagline"
             android:textColor="@color/tp_text_muted"
-            android:textSize="10.5sp"
+            android:textSize="9.5sp"
             android:textStyle="bold" />
 
-        <!-- Sign-in card -->
+        <!-- Key card -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="30dp"
-            android:background="@drawable/bg_card"
+            android:layout_marginTop="26dp"
+            android:background="@drawable/bg_card_warm"
             android:orientation="vertical"
-            android:padding="22dp">
+            android:padding="14dp">
 
-            <TextView
-                android:id="@+id/login_title"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/login_title"
-                android:textColor="@color/tp_text_light"
-                android:textSize="20sp"
-                android:textStyle="bold" />
-
-            <TextView
+            <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="6dp"
-                android:text="@string/login_subtitle"
-                android:textColor="@color/tp_text_muted"
-                android:textSize="13.5sp" />
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
 
-            <EditText
-                android:id="@+id/login_key"
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/bg_login_outline_pill"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingHorizontal="12dp"
+                    android:paddingVertical="7dp">
+
+                    <ImageView
+                        android:layout_width="16dp"
+                        android:layout_height="16dp"
+                        android:contentDescription="@string/login_access_key"
+                        android:src="@drawable/ic_key"
+                        android:tint="@color/tp_orange" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="6dp"
+                        android:text="@string/login_access_key"
+                        android:textColor="@color/tp_orange"
+                        android:textSize="12.5sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <Space
+                    android:layout_width="0dp"
+                    android:layout_height="1dp"
+                    android:layout_weight="1" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/bg_pill"
+                    android:letterSpacing="0.06"
+                    android:paddingHorizontal="11dp"
+                    android:paddingVertical="7dp"
+                    android:text="@string/login_chars"
+                    android:textColor="@color/tp_text_light"
+                    android:textSize="11sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="58dp"
-                android:layout_marginTop="18dp"
-                android:background="@drawable/bg_input"
-                android:fontFamily="monospace"
-                android:gravity="center"
-                android:hint="@string/login_key_hint"
-                android:importantForAutofill="no"
-                android:inputType="textCapCharacters"
-                android:letterSpacing="0.14"
-                android:maxLength="14"
-                android:paddingHorizontal="14dp"
-                android:singleLine="true"
-                android:textColor="@color/tp_text_light"
-                android:textColorHint="@color/tp_text_muted"
-                android:textSize="21sp"
-                android:textStyle="bold" />
+                android:layout_marginTop="12dp"
+                android:background="@drawable/bg_input_warm"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="14dp"
+                android:paddingEnd="8dp">
 
-            <Button
+                <EditText
+                    android:id="@+id/login_key"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:background="@android:color/transparent"
+                    android:fontFamily="monospace"
+                    android:gravity="center_vertical"
+                    android:hint="@string/login_key_hint"
+                    android:importantForAutofill="no"
+                    android:inputType="textCapCharacters"
+                    android:letterSpacing="0.1"
+                    android:maxLength="14"
+                    android:padding="0dp"
+                    android:singleLine="true"
+                    android:textColor="@color/tp_text_light"
+                    android:textColorHint="#8A7A6E"
+                    android:textSize="17sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/login_paste"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/bg_login_outline_pill"
+                    android:clickable="true"
+                    android:drawableStart="@drawable/ic_copy"
+                    android:drawablePadding="5dp"
+                    android:drawableTint="@color/tp_text_light"
+                    android:focusable="true"
+                    android:foreground="?android:attr/selectableItemBackground"
+                    android:gravity="center_vertical"
+                    android:paddingHorizontal="12dp"
+                    android:paddingVertical="9dp"
+                    android:text="@string/login_paste"
+                    android:textColor="@color/tp_text_light"
+                    android:textSize="12.5sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <TextView
                 android:id="@+id/login_submit"
                 android:layout_width="match_parent"
-                android:layout_height="52dp"
-                android:layout_marginTop="16dp"
-                android:backgroundTint="@color/tp_orange"
-                android:text="@string/login_sign_in"
-                android:textAllCaps="false"
+                android:layout_height="54dp"
+                android:layout_marginTop="12dp"
+                android:background="@drawable/bg_login_cta"
+                android:clickable="true"
+                android:drawableStart="@drawable/ic_login_arrow"
+                android:drawablePadding="8dp"
+                android:drawableTint="@color/tp_text_light"
+                android:focusable="true"
+                android:foreground="?android:attr/selectableItemBackground"
+                android:gravity="center"
+                android:text="@string/login_connect"
                 android:textColor="@color/tp_text_light"
                 android:textSize="15sp"
                 android:textStyle="bold" />
 
             <ProgressBar
                 android:id="@+id/login_progress"
-                android:layout_width="24dp"
-                android:layout_height="24dp"
+                android:layout_width="22dp"
+                android:layout_height="22dp"
                 android:layout_gravity="center_horizontal"
-                android:layout_marginTop="14dp"
+                android:layout_marginTop="12dp"
                 android:indeterminateTint="@color/tp_orange"
                 android:visibility="gone" />
 
@@ -119,72 +206,269 @@
                 android:id="@+id/login_status"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
+                android:layout_marginTop="10dp"
                 android:gravity="center"
                 android:textColor="@color/tp_text_muted"
-                android:textSize="13sp" />
+                android:textSize="12.5sp" />
         </LinearLayout>
 
-        <!-- Get-key helper card -->
+        <!-- How to get the key -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:background="@drawable/bg_card"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
+            android:layout_marginTop="12dp"
+            android:background="@drawable/bg_card_warm"
+            android:orientation="vertical"
             android:padding="16dp">
 
-            <FrameLayout
-                android:layout_width="44dp"
-                android:layout_height="44dp"
-                android:background="@drawable/bg_icon_tile">
+            <LinearLayout
+                android:id="@+id/login_open_bot"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:clickable="true"
+                android:focusable="true"
+                android:foreground="?android:attr/selectableItemBackground"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
 
-                <ImageView
+                <TextView
                     android:layout_width="26dp"
                     android:layout_height="26dp"
-                    android:layout_gravity="center"
-                    android:contentDescription="@string/login_open_bot"
-                    android:src="@drawable/ic_svc_telegram" />
-            </FrameLayout>
+                    android:background="@drawable/bg_step_num"
+                    android:gravity="center"
+                    android:text="1"
+                    android:textColor="@color/tp_orange"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
 
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="12dp"
-                android:layout_weight="1"
-                android:orientation="vertical">
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="10dp"
+                    android:layout_weight="1"
+                    android:text="@string/login_step1"
+                    android:textColor="@color/tp_text_light"
+                    android:textSize="13.5sp" />
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="@string/login_need_key_title"
+                    android:background="@drawable/bg_pill"
+                    android:letterSpacing="0.04"
+                    android:paddingHorizontal="10dp"
+                    android:paddingVertical="5dp"
+                    android:text="@string/login_open"
+                    android:textColor="@color/tp_text_light"
+                    android:textSize="11sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:layout_width="26dp"
+                    android:layout_height="26dp"
+                    android:background="@drawable/bg_step_num"
+                    android:gravity="center"
+                    android:text="2"
+                    android:textColor="@color/tp_orange"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="10dp"
+                    android:layout_weight="1"
+                    android:text="@string/login_step2"
+                    android:textColor="@color/tp_text_light"
+                    android:textSize="13.5sp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:gravity="top|center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:layout_width="26dp"
+                    android:layout_height="26dp"
+                    android:background="@drawable/bg_step_num"
+                    android:gravity="center"
+                    android:text="3"
+                    android:textColor="@color/tp_orange"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="10dp"
+                    android:layout_weight="1"
+                    android:text="@string/login_step3"
+                    android:textColor="@color/tp_text_light"
+                    android:textSize="13.5sp" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- Saved keys -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:background="@drawable/bg_card_warm"
+            android:orientation="vertical"
+            android:padding="16dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <ImageView
+                    android:layout_width="17dp"
+                    android:layout_height="17dp"
+                    android:contentDescription="@string/login_vault"
+                    android:src="@drawable/ic_lock"
+                    android:tint="@color/tp_text_light" />
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="9dp"
+                    android:layout_weight="1"
+                    android:text="@string/login_vault"
                     android:textColor="@color/tp_text_light"
                     android:textSize="14sp"
                     android:textStyle="bold" />
 
                 <TextView
-                    android:layout_width="match_parent"
+                    android:id="@+id/login_saved_count"
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
-                    android:text="@string/login_need_key"
+                    android:text="0"
                     android:textColor="@color/tp_text_muted"
                     android:textSize="12sp" />
             </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/login_saved_list"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:orientation="vertical" />
+
+            <TextView
+                android:id="@+id/login_saved_empty"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:gravity="center"
+                android:text="@string/login_saved_empty"
+                android:textColor="@color/tp_text_muted"
+                android:textSize="13sp" />
         </LinearLayout>
 
-        <Button
-            android:id="@+id/login_open_bot"
+        <!-- Language + theme -->
+        <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="50dp"
-            android:layout_marginTop="12dp"
-            android:backgroundTint="@color/tp_surface_alt"
-            android:drawableStart="@drawable/ic_svc_telegram"
-            android:drawablePadding="8dp"
-            android:paddingHorizontal="24dp"
-            android:text="@string/login_open_bot"
-            android:textAllCaps="false"
-            android:textColor="@color/tp_text_light"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <LinearLayout
+                android:id="@+id/login_lang"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_login_footer_pill"
+                android:clickable="true"
+                android:focusable="true"
+                android:foreground="?android:attr/selectableItemBackground"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingHorizontal="14dp"
+                android:paddingVertical="10dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="🇺🇸"
+                    android:textSize="14sp" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="7dp"
+                    android:text="@string/login_english"
+                    android:textColor="@color/tp_text_light"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+
+                <ImageView
+                    android:layout_width="16dp"
+                    android:layout_height="16dp"
+                    android:layout_marginStart="2dp"
+                    android:contentDescription="@string/login_english"
+                    android:src="@drawable/ic_chevron"
+                    android:tint="@color/tp_text_muted" />
+            </LinearLayout>
+
+            <Space
+                android:layout_width="0dp"
+                android:layout_height="1dp"
+                android:layout_weight="1" />
+
+            <LinearLayout
+                android:id="@+id/login_theme"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_login_footer_pill"
+                android:clickable="true"
+                android:focusable="true"
+                android:foreground="?android:attr/selectableItemBackground"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingHorizontal="14dp"
+                android:paddingVertical="10dp">
+
+                <ImageView
+                    android:id="@+id/login_theme_icon"
+                    android:layout_width="16dp"
+                    android:layout_height="16dp"
+                    android:contentDescription="@string/login_theme"
+                    android:src="@drawable/ic_sun"
+                    android:tint="@color/tp_orange" />
+
+                <TextView
+                    android:id="@+id/login_theme_label"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="7dp"
+                    android:text="@string/login_dark"
+                    android:textColor="@color/tp_text_light"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_horizontal"
+            android:layout_marginTop="18dp"
+            android:letterSpacing="0.06"
+            android:text="@string/login_powered"
+            android:textColor="#7A675C"
+            android:textSize="11sp"
             android:textStyle="bold" />
     </LinearLayout>
 </ScrollView>

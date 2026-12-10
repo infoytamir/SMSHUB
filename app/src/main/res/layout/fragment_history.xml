@@ -10,7 +10,7 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@drawable/bg_card"
+        android:background="@drawable/bg_card_warm"
         android:orientation="vertical"
         android:padding="14dp">
 
@@ -20,26 +20,67 @@
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
+            <FrameLayout
+                android:layout_width="34dp"
+                android:layout_height="34dp"
+                android:background="@drawable/bg_hist_icon">
+
+                <ImageView
+                    android:layout_width="21dp"
+                    android:layout_height="21dp"
+                    android:layout_gravity="center"
+                    android:contentDescription="@string/hs_title"
+                    android:src="@drawable/ic_clock"
+                    android:tint="@color/tp_success" />
+            </FrameLayout>
+
             <TextView
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
+                android:layout_marginStart="10dp"
                 android:layout_weight="1"
+                android:ellipsize="end"
+                android:maxLines="1"
                 android:text="@string/hs_title"
-                android:textColor="@color/tp_text"
-                android:textSize="16sp"
+                android:textColor="@color/tp_text_light"
+                android:textSize="15sp"
                 android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/hs_live"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:background="@drawable/bg_pill"
+                android:background="@drawable/bg_live_pill"
+                android:clickable="true"
+                android:drawableStart="@drawable/bg_dot_live"
                 android:drawablePadding="6dp"
+                android:focusable="true"
+                android:gravity="center_vertical"
                 android:paddingHorizontal="10dp"
-                android:paddingVertical="4dp"
+                android:paddingVertical="6dp"
                 android:text="@string/hs_live"
                 android:textColor="@color/tp_success"
-                android:textSize="12sp" />
+                android:textSize="11.5sp"
+                android:textStyle="bold" />
+
+            <FrameLayout
+                android:id="@+id/hs_refresh"
+                android:layout_width="36dp"
+                android:layout_height="36dp"
+                android:layout_marginStart="8dp"
+                android:background="@drawable/bg_hist_refresh"
+                android:clickable="true"
+                android:focusable="true"
+                android:foreground="?android:attr/selectableItemBackground">
+
+                <ImageView
+                    android:layout_width="18dp"
+                    android:layout_height="18dp"
+                    android:layout_gravity="center"
+                    android:contentDescription="@string/hs_title"
+                    android:src="@drawable/ic_refresh"
+                    android:tint="@color/tp_orange" />
+            </FrameLayout>
 
             <TextView
                 android:id="@+id/hs_excel"
@@ -47,43 +88,68 @@
                 android:layout_height="wrap_content"
                 android:layout_marginStart="8dp"
                 android:background="@drawable/bg_pill"
+                android:clickable="true"
+                android:drawableStart="@drawable/ic_file_xls"
+                android:drawablePadding="5dp"
+                android:drawableTint="@color/tp_text_light"
+                android:focusable="true"
+                android:gravity="center_vertical"
                 android:paddingHorizontal="10dp"
-                android:paddingVertical="4dp"
+                android:paddingVertical="8dp"
                 android:text="Excel"
-                android:textColor="@color/tp_muted"
-                android:textSize="12sp" />
+                android:textColor="@color/tp_text_light"
+                android:textSize="11.5sp"
+                android:textStyle="bold" />
         </LinearLayout>
 
+        <!-- New / 24h stats -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
+            android:layout_marginTop="12dp"
             android:orientation="horizontal">
 
             <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:background="@drawable/bg_input"
+                android:background="@drawable/bg_hist_stat"
                 android:orientation="vertical"
-                android:padding="10dp">
+                android:paddingHorizontal="12dp"
+                android:paddingVertical="9dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/hs_new"
+                        android:textColor="@color/tp_text_muted"
+                        android:textSize="12sp" />
+
+                    <TextView
+                        android:id="@+id/hs_new_count"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="6dp"
+                        android:text="0"
+                        android:textColor="@color/tp_text_light"
+                        android:textSize="17sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
 
                 <TextView
+                    android:id="@+id/hs_new_value"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="@string/hs_new"
-                    android:textColor="@color/tp_muted"
-                    android:textSize="11sp" />
-
-                <TextView
-                    android:id="@+id/hs_new_count"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
-                    android:text="0"
-                    android:textColor="@color/tp_text"
-                    android:textSize="18sp"
-                    android:textStyle="bold" />
+                    android:layout_marginTop="1dp"
+                    android:text="+$0.000"
+                    android:textColor="@color/tp_orange"
+                    android:textSize="12sp" />
             </LinearLayout>
 
             <LinearLayout
@@ -91,59 +157,130 @@
                 android:layout_height="wrap_content"
                 android:layout_marginStart="10dp"
                 android:layout_weight="1"
-                android:background="@drawable/bg_input"
+                android:background="@drawable/bg_hist_stat"
                 android:orientation="vertical"
-                android:padding="10dp">
+                android:paddingHorizontal="12dp"
+                android:paddingVertical="9dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/hs_24h"
+                        android:textColor="@color/tp_text_muted"
+                        android:textSize="12sp" />
+
+                    <TextView
+                        android:id="@+id/hs_24h_count"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="6dp"
+                        android:text="0"
+                        android:textColor="@color/tp_text_light"
+                        android:textSize="17sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
 
                 <TextView
+                    android:id="@+id/hs_24h_value"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="@string/hs_24h"
-                    android:textColor="@color/tp_muted"
-                    android:textSize="11sp" />
-
-                <TextView
-                    android:id="@+id/hs_24h_count"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
-                    android:text="0"
+                    android:layout_marginTop="1dp"
+                    android:text="+$0.000"
                     android:textColor="@color/tp_success"
-                    android:textSize="18sp"
-                    android:textStyle="bold" />
+                    android:textSize="12sp" />
             </LinearLayout>
         </LinearLayout>
     </LinearLayout>
 
-    <!-- Filter -->
+    <!-- Filter + Remove CC -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="12dp"
-        android:background="@drawable/bg_input"
         android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:paddingHorizontal="12dp">
+        android:orientation="horizontal">
 
-        <EditText
-            android:id="@+id/hs_filter"
+        <LinearLayout
             android:layout_width="0dp"
             android:layout_height="48dp"
             android:layout_weight="1"
-            android:background="@android:color/transparent"
-            android:hint="@string/hs_filter"
-            android:importantForAutofill="no"
-            android:inputType="text"
-            android:maxLines="1"
-            android:textColor="@color/tp_text"
-            android:textColorHint="@color/tp_muted"
-            android:textSize="14sp" />
+            android:background="@drawable/bg_input_warm"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingHorizontal="12dp">
+
+            <ImageView
+                android:layout_width="18dp"
+                android:layout_height="18dp"
+                android:contentDescription="@string/hs_filter"
+                android:src="@drawable/ic_search"
+                android:tint="@color/tp_text_muted" />
+
+            <EditText
+                android:id="@+id/hs_filter"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_marginStart="8dp"
+                android:layout_weight="1"
+                android:background="@android:color/transparent"
+                android:hint="@string/hs_filter"
+                android:importantForAutofill="no"
+                android:inputType="text"
+                android:maxLines="1"
+                android:padding="0dp"
+                android:textColor="@color/tp_text_light"
+                android:textColorHint="@color/tp_text_muted"
+                android:textSize="14sp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/hs_cc"
+            android:layout_width="wrap_content"
+            android:layout_height="48dp"
+            android:layout_marginStart="10dp"
+            android:background="@drawable/bg_pill"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingHorizontal="12dp">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/hs_remove_cc"
+                android:textColor="@color/tp_text_light"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+
+            <FrameLayout
+                android:id="@+id/hs_cc_track"
+                android:layout_width="38dp"
+                android:layout_height="22dp"
+                android:layout_marginStart="8dp"
+                android:background="@drawable/bg_toggle_track">
+
+                <View
+                    android:id="@+id/hs_cc_knob"
+                    android:layout_width="18dp"
+                    android:layout_height="18dp"
+                    android:layout_gravity="start|center_vertical"
+                    android:layout_margin="2dp"
+                    android:background="@drawable/bg_toggle_knob" />
+            </FrameLayout>
+        </LinearLayout>
     </LinearLayout>
 
     <ScrollView
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_marginTop="10dp"
+        android:layout_marginTop="12dp"
         android:layout_weight="1"
         android:clipToPadding="false"
         android:paddingBottom="16dp">
@@ -163,12 +300,12 @@
                 android:id="@+id/hs_empty"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
-                android:background="@drawable/bg_empty"
+                android:layout_marginTop="4dp"
+                android:background="@drawable/bg_hist_empty"
                 android:gravity="center"
-                android:padding="28dp"
+                android:padding="34dp"
                 android:text="@string/hs_empty"
-                android:textColor="@color/tp_muted"
+                android:textColor="@color/tp_text_muted"
                 android:textSize="14sp" />
         </LinearLayout>
     </ScrollView>
