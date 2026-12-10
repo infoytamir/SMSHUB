@@ -20,6 +20,7 @@ import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.WindowCompat
+import androidx.core.widget.TextViewCompat
 import org.json.JSONArray
 
 /**
@@ -50,6 +51,7 @@ class LoginActivity : AppCompatActivity() {
 
     private lateinit var themeIcon: ImageView
     private lateinit var themeLabel: TextView
+    private lateinit var step1: TextView
 
     /** Bot username, loaded from prefs or from the bridge (`auth_bot`). */
     private var botUsername: String = ""
@@ -85,6 +87,7 @@ class LoginActivity : AppCompatActivity() {
         savedCount = findViewById(R.id.login_saved_count)
         themeIcon = findViewById(R.id.login_theme_icon)
         themeLabel = findViewById(R.id.login_theme_label)
+        step1 = findViewById(R.id.login_step1)
 
         // This screen is always dark; keep the system bars readable.
         window.statusBarColor = Color.parseColor("#0F0F13")
@@ -106,6 +109,7 @@ class LoginActivity : AppCompatActivity() {
         findViewById<View>(R.id.login_theme).setOnClickListener { toggleTheme() }
 
         paintThemePill()
+        applyLoginTheme()
         updateSubmitState()
         renderVault()
         loadBotUsername()
@@ -253,6 +257,9 @@ class LoginActivity : AppCompatActivity() {
 
     private fun renderVault() {
         val keys = savedKeys()
+        val dark = isDark()
+        val fg = Color.parseColor(if (dark) "#F7F1EA" else "#2A1F1A")
+        val muted = Color.parseColor(if (dark) "#A6988D" else "#8A7566")
         savedCount.text = keys.size.toString()
         savedEmpty.visibility = if (keys.isEmpty()) View.VISIBLE else View.GONE
         savedList.removeAllViews()
@@ -261,13 +268,16 @@ class LoginActivity : AppCompatActivity() {
             val row = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
-                setBackgroundResource(R.drawable.bg_login_outline_pill)
+                setBackgroundResource(
+                    if (dark) R.drawable.bg_login_outline_pill
+                    else R.drawable.bg_login_outline_pill_light
+                )
                 setPadding(dp(12), dp(8), dp(6), dp(8))
             }
             val label = TextView(this).apply {
                 text = pretty(key)
                 typeface = Typeface.MONOSPACE
-                setTextColor(Color.parseColor("#F7F1EA"))
+                setTextColor(fg)
                 textSize = 13.5f
                 letterSpacing = 0.08f
                 layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
@@ -278,7 +288,7 @@ class LoginActivity : AppCompatActivity() {
             }
             val remove = TextView(this).apply {
                 text = "✕"
-                setTextColor(Color.parseColor("#A6988D"))
+                setTextColor(muted)
                 textSize = 14f
                 setPadding(dp(10), dp(2), dp(10), dp(2))
                 setOnClickListener {
@@ -313,6 +323,91 @@ class LoginActivity : AppCompatActivity() {
             .show()
     }
 
+    private fun applyLoginTheme() {
+        val dark = isDark()
+        val fg = Color.parseColor(if (dark) "#F7F1EA" else "#2A1F1A")
+        val muted = Color.parseColor(if (dark) "#A6988D" else "#8A7566")
+        val accent = Color.parseColor(if (dark) "#F2743F" else "#C85A2E")
+        val hint = Color.parseColor(if (dark) "#8A7A6E" else "#9B8474")
+
+        val barsColor = Color.parseColor(if (dark) "#0F0F13" else "#F6EEE4")
+        window.statusBarColor = barsColor
+        window.navigationBarColor = barsColor
+        WindowCompat.getInsetsController(window, window.decorView).apply {
+            isAppearanceLightStatusBars = !dark
+            isAppearanceLightNavigationBars = !dark
+        }
+
+        fun visit(v: View) {
+            when (v.tag) {
+                "scene" -> v.setBackgroundResource(
+                    if (dark) R.drawable.bg_login_scene else R.drawable.bg_login_scene_light
+                )
+                "logo" -> v.setBackgroundResource(
+                    if (dark) R.drawable.bg_login_logo_tile else R.drawable.bg_login_logo_tile_light
+                )
+                "card" -> v.setBackgroundResource(
+                    if (dark) R.drawable.bg_card_warm else R.drawable.bg_card_warm_light
+                )
+                "input" -> v.setBackgroundResource(
+                    if (dark) R.drawable.bg_input_warm else R.drawable.bg_input_warm_light
+                )
+                "inputText" -> (v as? EditText)?.apply {
+                    setTextColor(fg)
+                    setHintTextColor(hint)
+                }
+                "pill" -> {
+                    v.setBackgroundResource(
+                        if (dark) R.drawable.bg_pill else R.drawable.bg_pill_warm_light
+                    )
+                    (v as? TextView)?.setTextColor(fg)
+                }
+                "pillFooter" -> v.setBackgroundResource(
+                    if (dark) R.drawable.bg_login_footer_pill
+                    else R.drawable.bg_login_footer_pill_light
+                )
+                "pillAccent" -> v.setBackgroundResource(
+                    if (dark) R.drawable.bg_login_outline_pill
+                    else R.drawable.bg_login_outline_pill_light
+                )
+                "pillFg" -> (v as? TextView)?.apply {
+                    setTextColor(fg)
+                    setBackgroundResource(
+                        if (dark) R.drawable.bg_login_outline_pill
+                        else R.drawable.bg_login_outline_pill_light
+                    )
+                    TextViewCompat.setCompoundDrawableTintList(
+                        this, ColorStateList.valueOf(fg)
+                    )
+                }
+                "step" -> (v as? TextView)?.apply {
+                    setTextColor(accent)
+                    setBackgroundResource(
+                        if (dark) R.drawable.bg_step_num else R.drawable.bg_step_num_light
+                    )
+                }
+                "fg" -> (v as? TextView)?.setTextColor(fg)
+                "muted" -> (v as? TextView)?.setTextColor(muted)
+                "accent" -> (v as? TextView)?.setTextColor(accent)
+                "fgTint" -> (v as? ImageView)?.imageTintList = ColorStateList.valueOf(fg)
+                "mutedTint" -> (v as? ImageView)?.imageTintList = ColorStateList.valueOf(muted)
+                "accentTint" -> (v as? ImageView)?.imageTintList = ColorStateList.valueOf(accent)
+            }
+            if (v is ViewGroup) {
+                for (i in 0 until v.childCount) visit(v.getChildAt(i))
+            }
+        }
+        visit(findViewById(R.id.login_root))
+    }
+
+    private fun updateSteps() {
+        step1.text = if (botUsername.isNotBlank()) {
+            getString(R.string.login_step1_bot, botUsername)
+        } else {
+            getString(R.string.login_step1)
+        }
+    }
+
     private fun paintThemePill() {
         val dark = currentTheme() == PortalConfig.THEME_DARK
         themeIcon.setImageResource(if (dark) R.drawable.ic_sun else R.drawable.ic_moon)
@@ -330,11 +425,16 @@ class LoginActivity : AppCompatActivity() {
         }
         appPrefs().edit().putString(PortalConfig.KEY_APP_THEME, next).apply()
         paintThemePill()
+        applyLoginTheme()
+        renderVault()
     }
 
     private fun currentTheme(): String =
         appPrefs().getString(PortalConfig.KEY_APP_THEME, PortalConfig.THEME_DARK)
             ?: PortalConfig.THEME_DARK
+
+    private fun isDark(): Boolean =
+        !currentTheme().equals(PortalConfig.THEME_LIGHT, ignoreCase = true)
 
     // -----------------------------------------------------------------------
     // Bot link
@@ -342,6 +442,7 @@ class LoginActivity : AppCompatActivity() {
 
     private fun loadBotUsername() {
         botUsername = prefs().getString(KEY_BOT, "").orEmpty()
+        updateSteps()
         if (botUsername.isNotEmpty()) return
         BotApi.botInfo { data, _ ->
             val bot = data?.optString("bot", "").orEmpty()
@@ -352,6 +453,7 @@ class LoginActivity : AppCompatActivity() {
     private fun saveBotUsername(name: String) {
         botUsername = name
         prefs().edit().putString(KEY_BOT, name).apply()
+        updateSteps()
     }
 
     /** Opens `https://t.me/<bot>?start=key` so the bot replies with the key. */

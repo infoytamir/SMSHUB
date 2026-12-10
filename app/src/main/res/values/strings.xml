@@ -26,8 +26,9 @@
     <string name="login_paste">Paste</string>
     <string name="login_connect">Connect Portal</string>
     <string name="login_step1">Open your Telegram Bot</string>
-    <string name="login_step2">Tap My Account in the bot menu</string>
-    <string name="login_step3">Copy your 12-character App/Web Key and paste above</string>
+    <string name="login_step1_bot">Open @%1$s in Telegram</string>
+    <string name="login_step2">Send /key to the bot to get your app key</string>
+    <string name="login_step3">Copy the 12-character key and paste above</string>
     <string name="login_open">Open</string>
     <string name="login_vault">Saved Bots (Key Vault)</string>
     <string name="login_saved_empty">No saved keys yet.</string>

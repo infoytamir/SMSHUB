@@ -1,9 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/login_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@drawable/bg_login_scene"
-    android:fillViewport="true">
+    android:fillViewport="true"
+    android:tag="scene">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -18,7 +20,8 @@
             android:layout_width="92dp"
             android:layout_height="92dp"
             android:layout_gravity="center_horizontal"
-            android:background="@drawable/bg_login_logo_tile">
+            android:background="@drawable/bg_login_logo_tile"
+            android:tag="logo">
 
             <ImageView
                 android:layout_width="58dp"
@@ -40,6 +43,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:letterSpacing="0.02"
+                android:tag="fg"
                 android:text="OTP"
                 android:textColor="@color/tp_text_light"
                 android:textSize="30sp"
@@ -49,6 +53,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:letterSpacing="0.02"
+                android:tag="accent"
                 android:text=" HUB"
                 android:textColor="@color/tp_orange"
                 android:textSize="30sp"
@@ -61,6 +66,7 @@
             android:layout_gravity="center_horizontal"
             android:layout_marginTop="7dp"
             android:letterSpacing="0.3"
+            android:tag="muted"
             android:text="@string/app_tagline"
             android:textColor="@color/tp_text_muted"
             android:textSize="9.5sp"
@@ -73,7 +79,8 @@
             android:layout_marginTop="26dp"
             android:background="@drawable/bg_card_warm"
             android:orientation="vertical"
-            android:padding="14dp">
+            android:padding="14dp"
+            android:tag="card">
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -88,19 +95,22 @@
                     android:gravity="center_vertical"
                     android:orientation="horizontal"
                     android:paddingHorizontal="12dp"
-                    android:paddingVertical="7dp">
+                    android:paddingVertical="7dp"
+                    android:tag="pillAccent">
 
                     <ImageView
                         android:layout_width="16dp"
                         android:layout_height="16dp"
                         android:contentDescription="@string/login_access_key"
                         android:src="@drawable/ic_key"
+                        android:tag="accentTint"
                         android:tint="@color/tp_orange" />
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="6dp"
+                        android:tag="accent"
                         android:text="@string/login_access_key"
                         android:textColor="@color/tp_orange"
                         android:textSize="12.5sp"
@@ -119,6 +129,7 @@
                     android:letterSpacing="0.06"
                     android:paddingHorizontal="11dp"
                     android:paddingVertical="7dp"
+                    android:tag="pill"
                     android:text="@string/login_chars"
                     android:textColor="@color/tp_text_light"
                     android:textSize="11sp"
@@ -133,7 +144,8 @@
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
                 android:paddingStart="14dp"
-                android:paddingEnd="8dp">
+                android:paddingEnd="8dp"
+                android:tag="input">
 
                 <EditText
                     android:id="@+id/login_key"
@@ -150,6 +162,7 @@
                     android:maxLength="14"
                     android:padding="0dp"
                     android:singleLine="true"
+                    android:tag="inputText"
                     android:textColor="@color/tp_text_light"
                     android:textColorHint="#8A7A6E"
                     android:textSize="17sp"
@@ -169,6 +182,7 @@
                     android:gravity="center_vertical"
                     android:paddingHorizontal="12dp"
                     android:paddingVertical="9dp"
+                    android:tag="pillFg"
                     android:text="@string/login_paste"
                     android:textColor="@color/tp_text_light"
                     android:textSize="12.5sp"
@@ -182,9 +196,6 @@
                 android:layout_marginTop="12dp"
                 android:background="@drawable/bg_login_cta"
                 android:clickable="true"
-                android:drawableStart="@drawable/ic_login_arrow"
-                android:drawablePadding="8dp"
-                android:drawableTint="@color/tp_text_light"
                 android:focusable="true"
                 android:foreground="?android:attr/selectableItemBackground"
                 android:gravity="center"
@@ -208,6 +219,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="10dp"
                 android:gravity="center"
+                android:tag="muted"
                 android:textColor="@color/tp_text_muted"
                 android:textSize="12.5sp" />
         </LinearLayout>
@@ -219,7 +231,8 @@
             android:layout_marginTop="12dp"
             android:background="@drawable/bg_card_warm"
             android:orientation="vertical"
-            android:padding="16dp">
+            android:padding="16dp"
+            android:tag="card">
 
             <LinearLayout
                 android:id="@+id/login_open_bot"
@@ -236,16 +249,19 @@
                     android:layout_height="26dp"
                     android:background="@drawable/bg_step_num"
                     android:gravity="center"
+                    android:tag="step"
                     android:text="1"
                     android:textColor="@color/tp_orange"
                     android:textSize="12sp"
                     android:textStyle="bold" />
 
                 <TextView
+                    android:id="@+id/login_step1"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="10dp"
                     android:layout_weight="1"
+                    android:tag="fg"
                     android:text="@string/login_step1"
                     android:textColor="@color/tp_text_light"
                     android:textSize="13.5sp" />
@@ -257,6 +273,7 @@
                     android:letterSpacing="0.04"
                     android:paddingHorizontal="10dp"
                     android:paddingVertical="5dp"
+                    android:tag="pill"
                     android:text="@string/login_open"
                     android:textColor="@color/tp_text_light"
                     android:textSize="11sp"
@@ -275,6 +292,7 @@
                     android:layout_height="26dp"
                     android:background="@drawable/bg_step_num"
                     android:gravity="center"
+                    android:tag="step"
                     android:text="2"
                     android:textColor="@color/tp_orange"
                     android:textSize="12sp"
@@ -285,6 +303,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginStart="10dp"
                     android:layout_weight="1"
+                    android:tag="fg"
                     android:text="@string/login_step2"
                     android:textColor="@color/tp_text_light"
                     android:textSize="13.5sp" />
@@ -302,6 +321,7 @@
                     android:layout_height="26dp"
                     android:background="@drawable/bg_step_num"
                     android:gravity="center"
+                    android:tag="step"
                     android:text="3"
                     android:textColor="@color/tp_orange"
                     android:textSize="12sp"
@@ -312,6 +332,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginStart="10dp"
                     android:layout_weight="1"
+                    android:tag="fg"
                     android:text="@string/login_step3"
                     android:textColor="@color/tp_text_light"
                     android:textSize="13.5sp" />
@@ -325,7 +346,8 @@
             android:layout_marginTop="12dp"
             android:background="@drawable/bg_card_warm"
             android:orientation="vertical"
-            android:padding="16dp">
+            android:padding="16dp"
+            android:tag="card">
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -338,6 +360,7 @@
                     android:layout_height="17dp"
                     android:contentDescription="@string/login_vault"
                     android:src="@drawable/ic_lock"
+                    android:tag="fgTint"
                     android:tint="@color/tp_text_light" />
 
                 <TextView
@@ -345,6 +368,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginStart="9dp"
                     android:layout_weight="1"
+                    android:tag="fg"
                     android:text="@string/login_vault"
                     android:textColor="@color/tp_text_light"
                     android:textSize="14sp"
@@ -354,6 +378,7 @@
                     android:id="@+id/login_saved_count"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:tag="muted"
                     android:text="0"
                     android:textColor="@color/tp_text_muted"
                     android:textSize="12sp" />
@@ -372,6 +397,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
                 android:gravity="center"
+                android:tag="muted"
                 android:text="@string/login_saved_empty"
                 android:textColor="@color/tp_text_muted"
                 android:textSize="13sp" />
@@ -396,7 +422,8 @@
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
                 android:paddingHorizontal="14dp"
-                android:paddingVertical="10dp">
+                android:paddingVertical="10dp"
+                android:tag="pillFooter">
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -408,6 +435,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="7dp"
+                    android:tag="fg"
                     android:text="@string/login_english"
                     android:textColor="@color/tp_text_light"
                     android:textSize="13sp"
@@ -419,6 +447,7 @@
                     android:layout_marginStart="2dp"
                     android:contentDescription="@string/login_english"
                     android:src="@drawable/ic_chevron"
+                    android:tag="mutedTint"
                     android:tint="@color/tp_text_muted" />
             </LinearLayout>
 
@@ -438,7 +467,8 @@
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
                 android:paddingHorizontal="14dp"
-                android:paddingVertical="10dp">
+                android:paddingVertical="10dp"
+                android:tag="pillFooter">
 
                 <ImageView
                     android:id="@+id/login_theme_icon"
@@ -453,6 +483,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="7dp"
+                    android:tag="fg"
                     android:text="@string/login_dark"
                     android:textColor="@color/tp_text_light"
                     android:textSize="13sp"
@@ -466,6 +497,7 @@
             android:layout_gravity="center_horizontal"
             android:layout_marginTop="18dp"
             android:letterSpacing="0.06"
+            android:tag="muted"
             android:text="@string/login_powered"
             android:textColor="#7A675C"
             android:textSize="11sp"
