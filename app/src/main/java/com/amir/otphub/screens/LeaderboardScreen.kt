@@ -161,8 +161,12 @@ class LeaderboardScreen(private val shell: ShellHost) {
                 2 -> rankTv.setTextColor(Color.parseColor("#C9C4CF"))
                 else -> rankTv.setTextColor(Color.parseColor("#C79A6B"))
             }
-            // Show profile photo if available, else placeholder avatar
-            Images.loadCircle(row.photoUrl, photo, R.drawable.ic_avatar)
+            // Real photo via the server proxy (uid known), public t.me userpic as
+            // the fallback, and a coloured letter avatar when there is no photo.
+            val primary = Ui.avatarProxy(row.uid)
+            val src = primary.ifBlank { row.photoUrl }
+            val second = row.photoUrl.takeIf { primary.isNotBlank() && it.isNotBlank() }
+            Images.loadCircle(src, photo, R.drawable.ic_avatar, second, row.name)
             podium.addView(item)
         }
     }
@@ -177,8 +181,12 @@ class LeaderboardScreen(private val shell: ShellHost) {
             item.findViewById<TextView>(R.id.item_lb_sub).text =
                 if (row.sub.isNotBlank()) "ID ${row.sub}" else ""
             item.findViewById<TextView>(R.id.item_lb_count).text = "${row.count} OTP"
-            // Show profile photo if available, else placeholder avatar
-            Images.loadCircle(row.photoUrl, photo, R.drawable.ic_avatar)
+            // Real photo via the server proxy (uid known), public t.me userpic as
+            // the fallback, and a coloured letter avatar when there is no photo.
+            val primary = Ui.avatarProxy(row.uid)
+            val src = primary.ifBlank { row.photoUrl }
+            val second = row.photoUrl.takeIf { primary.isNotBlank() && it.isNotBlank() }
+            Images.loadCircle(src, photo, R.drawable.ic_avatar, second, row.name)
             if (row.me) {
                 item.setBackgroundColor(Color.parseColor("#33241C"))
             }
@@ -199,7 +207,7 @@ class LeaderboardScreen(private val shell: ShellHost) {
             val proxy = Ui.avatarProxy(u.id, u.username)
             val primary = proxy.ifBlank { shell.board().myPhotoUrl.ifBlank { u.photoUrl } }
             Images.loadCircle(primary, photo, R.drawable.ic_avatar,
-                u.photoUrl.takeIf { proxy.isNotBlank() })
+                u.photoUrl.takeIf { proxy.isNotBlank() }, u.displayName)
             item.setBackgroundColor(Color.parseColor("#33241C"))
             list.addView(item)
         }
@@ -216,7 +224,7 @@ class LeaderboardScreen(private val shell: ShellHost) {
         val proxy = Ui.avatarProxy(user.id, user.username)
         val myPhoto = proxy.ifBlank { board.myPhotoUrl.ifBlank { user.photoUrl } }
         Images.loadCircle(myPhoto, mePhoto, R.drawable.ic_avatar,
-            user.photoUrl.takeIf { proxy.isNotBlank() })
+            user.photoUrl.takeIf { proxy.isNotBlank() }, user.displayName)
 
         val top = board.rows.firstOrNull()?.count ?: 0
         val progress = if (top > 0) (count * 100 / top).coerceIn(0, 100) else 0

@@ -286,6 +286,9 @@ object Ui {
         if (uid <= 0) return ""
         val base = PortalConfig.PORTAL_URL.trimEnd('/') + PortalConfig.AVATAR_PATH + "?uid=" + uid
         val u = username.trim().trimStart('@')
-        return if (u.isBlank()) base else base + "&username=" + Uri.encode(u)
+        val withName = if (u.isBlank()) base else base + "&username=" + Uri.encode(u)
+        // v= refreshes the app-side HTTP/image cache every 10 minutes so a
+        // changed Telegram photo appears without a reinstall.
+        return withName + "&v=" + Images.cacheStamp()
     }
 }

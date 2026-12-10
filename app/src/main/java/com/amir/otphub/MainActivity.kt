@@ -361,8 +361,10 @@ class MainActivity : AppCompatActivity(), ShellHost {
         }
         brandName.text = name
         // Show the bot's own Telegram logo next to its name (server proxy keeps
-        // the token secret); fall back to the public userpic, then the emblem.
-        val botLogo = PortalConfig.PORTAL_URL.trimEnd('/') + PortalConfig.AVATAR_PATH + "?bot=1"
+        // the token secret). `fresh=1` bypasses the proxy's file cache so a logo
+        // changed in BotFather/Telegram shows on the next app launch.
+        val botLogo = PortalConfig.PORTAL_URL.trimEnd('/') + PortalConfig.AVATAR_PATH +
+            "?bot=1&fresh=1&v=" + Images.cacheStamp()
         Images.loadCircle(
             botLogo,
             brandAvatar,

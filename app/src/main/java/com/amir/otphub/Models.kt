@@ -272,6 +272,7 @@ data class LeaderRow(
     val count: Int = 0,
     val me: Boolean = false,
     val photoUrl: String = "",
+    val uid: Long = 0,
 ) {
     companion object {
         fun parse(o: JSONObject): LeaderRow = LeaderRow(
@@ -281,6 +282,7 @@ data class LeaderRow(
             count = o.optInt("count", 0),
             me = o.optBoolean("me", false),
             photoUrl = o.optString("photo_url", o.optString("avatar", "")),
+            uid = o.optLong("uid", 0L),
         )
     }
 }
