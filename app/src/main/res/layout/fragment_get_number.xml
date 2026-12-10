@@ -19,16 +19,16 @@
             android:background="@drawable/bg_card"
             android:gravity="center_vertical"
             android:orientation="horizontal"
-            android:padding="16dp">
+            android:padding="12dp">
 
             <FrameLayout
-                android:layout_width="52dp"
-                android:layout_height="52dp"
+                android:layout_width="42dp"
+                android:layout_height="42dp"
                 android:background="@drawable/bg_balance_tile">
 
                 <ImageView
-                    android:layout_width="27dp"
-                    android:layout_height="27dp"
+                    android:layout_width="22dp"
+                    android:layout_height="22dp"
                     android:layout_gravity="center"
                     android:contentDescription="@string/gn_earned_balance"
                     android:src="@drawable/ic_wallet" />
@@ -37,7 +37,7 @@
             <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="12dp"
+                android:layout_marginStart="10dp"
                 android:layout_weight="1"
                 android:orientation="vertical">
 
@@ -46,7 +46,7 @@
                     android:layout_height="wrap_content"
                     android:text="@string/gn_earned_balance"
                     android:textColor="@color/tp_muted"
-                    android:textSize="13sp" />
+                    android:textSize="12sp" />
 
                 <LinearLayout
                     android:layout_width="wrap_content"
@@ -60,7 +60,7 @@
                         android:layout_height="wrap_content"
                         android:text="0.0000"
                         android:textColor="@color/tp_text"
-                        android:textSize="28sp"
+                        android:textSize="22sp"
                         android:textStyle="bold" />
 
                     <TextView
@@ -71,7 +71,7 @@
                         android:gravity="center_vertical"
                         android:text="USDT"
                         android:textColor="@color/tp_muted"
-                        android:textSize="13sp" />
+                        android:textSize="11sp" />
                 </LinearLayout>
             </LinearLayout>
 
@@ -82,8 +82,8 @@
                 android:background="@drawable/bg_earn_outline"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
-                android:paddingHorizontal="14dp"
-                android:paddingVertical="9dp">
+                android:paddingHorizontal="10dp"
+                android:paddingVertical="6dp">
 
                 <ImageView
                     android:layout_width="16dp"
@@ -98,7 +98,7 @@
                     android:layout_marginStart="7dp"
                     android:text="@string/gn_earn"
                     android:textColor="@color/tp_success"
-                    android:textSize="12sp" />
+                    android:textSize="11sp" />
 
                 <TextView
                     android:id="@+id/gn_earn"
@@ -107,7 +107,7 @@
                     android:layout_marginStart="5dp"
                     android:text="+$0.000"
                     android:textColor="@color/tp_success"
-                    android:textSize="13sp"
+                    android:textSize="12sp"
                     android:textStyle="bold" />
             </LinearLayout>
         </LinearLayout>
@@ -128,22 +128,22 @@
                 android:background="@drawable/bg_input"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
-                android:padding="12dp">
+                android:padding="10dp">
 
                 <FrameLayout
-                    android:layout_width="36dp"
-                    android:layout_height="36dp">
+                    android:layout_width="32dp"
+                    android:layout_height="32dp">
 
                     <View
                         android:id="@+id/gn_service_tile"
-                        android:layout_width="36dp"
-                        android:layout_height="36dp"
+                        android:layout_width="32dp"
+                        android:layout_height="32dp"
                         android:background="@drawable/bg_icon_tile" />
 
                     <ImageView
                         android:id="@+id/gn_service_icon"
-                        android:layout_width="24dp"
-                        android:layout_height="24dp"
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
                         android:layout_gravity="center"
                         android:contentDescription="@string/gn_select_service"
                         android:scaleType="fitCenter"
@@ -151,14 +151,14 @@
 
                     <TextView
                         android:id="@+id/gn_service_badge_text"
-                        android:layout_width="36dp"
-                        android:layout_height="36dp"
+                        android:layout_width="32dp"
+                        android:layout_height="32dp"
                         android:layout_gravity="center"
                         android:background="@drawable/bg_service_badge"
                         android:gravity="center"
                         android:text="S"
                         android:textColor="#101418"
-                        android:textSize="15sp"
+                        android:textSize="13sp"
                         android:textStyle="bold" />
                 </FrameLayout>
 
@@ -177,7 +177,7 @@
                         android:maxLines="1"
                         android:text="—"
                         android:textColor="@color/tp_text"
-                        android:textSize="15sp"
+                        android:textSize="14sp"
                         android:textStyle="bold" />
 
                     <TextView
@@ -189,12 +189,12 @@
                         android:maxLines="1"
                         android:text="@string/gn_service"
                         android:textColor="@color/tp_muted"
-                        android:textSize="11sp" />
+                        android:textSize="10sp" />
                 </LinearLayout>
 
                 <ImageView
-                    android:layout_width="18dp"
-                    android:layout_height="18dp"
+                    android:layout_width="16dp"
+                    android:layout_height="16dp"
                     android:contentDescription="@string/gn_select_service"
                     android:src="@drawable/ic_chevron"
                     android:tint="@color/tp_muted" />
@@ -210,11 +210,11 @@
                 android:background="@drawable/bg_input"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
-                android:padding="12dp">
+                android:padding="10dp">
 
                 <FrameLayout
-                    android:layout_width="36dp"
-                    android:layout_height="36dp"
+                    android:layout_width="32dp"
+                    android:layout_height="32dp"
                     android:background="@drawable/bg_icon_tile">
 
                     <TextView
@@ -223,7 +223,7 @@
                         android:layout_height="wrap_content"
                         android:layout_gravity="center"
                         android:text="🌍"
-                        android:textSize="16sp" />
+                        android:textSize="14sp" />
                 </FrameLayout>
 
                 <LinearLayout
@@ -241,7 +241,7 @@
                         android:maxLines="1"
                         android:text="—"
                         android:textColor="@color/tp_text"
-                        android:textSize="15sp"
+                        android:textSize="14sp"
                         android:textStyle="bold" />
 
                     <TextView
@@ -253,12 +253,12 @@
                         android:maxLines="1"
                         android:text=""
                         android:textColor="@color/tp_success"
-                        android:textSize="11sp" />
+                        android:textSize="10sp" />
                 </LinearLayout>
 
                 <ImageView
-                    android:layout_width="18dp"
-                    android:layout_height="18dp"
+                    android:layout_width="16dp"
+                    android:layout_height="16dp"
                     android:contentDescription="@string/gn_select_country"
                     android:src="@drawable/ic_chevron"
                     android:tint="@color/tp_muted" />
@@ -273,12 +273,12 @@
             android:background="@drawable/bg_input"
             android:gravity="center_vertical"
             android:orientation="horizontal"
-            android:paddingHorizontal="12dp"
-            android:paddingVertical="8dp">
+            android:paddingHorizontal="10dp"
+            android:paddingVertical="6dp">
 
             <ImageView
-                android:layout_width="20dp"
-                android:layout_height="20dp"
+                android:layout_width="18dp"
+                android:layout_height="18dp"
                 android:contentDescription="@string/gn_quantity"
                 android:src="@drawable/ic_grid"
                 android:tint="@color/tp_muted" />
@@ -291,17 +291,17 @@
                 android:layout_weight="1"
                 android:text="@string/gn_quantity"
                 android:textColor="@color/tp_text"
-                android:textSize="14sp" />
+                android:textSize="13sp" />
 
             <TextView
                 android:id="@+id/gn_qty_minus"
-                android:layout_width="36dp"
-                android:layout_height="36dp"
+                android:layout_width="32dp"
+                android:layout_height="32dp"
                 android:background="@drawable/bg_step_square"
                 android:gravity="center"
                 android:text="−"
                 android:textColor="@color/tp_text"
-                android:textSize="20sp" />
+                android:textSize="17sp" />
 
             <TextView
                 android:id="@+id/gn_qty_value"
@@ -310,18 +310,18 @@
                 android:gravity="center"
                 android:text="1"
                 android:textColor="@color/tp_text"
-                android:textSize="17sp"
+                android:textSize="15sp"
                 android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/gn_qty_plus"
-                android:layout_width="36dp"
-                android:layout_height="36dp"
+                android:layout_width="32dp"
+                android:layout_height="32dp"
                 android:background="@drawable/bg_step_square"
                 android:gravity="center"
                 android:text="+"
                 android:textColor="@color/tp_text"
-                android:textSize="20sp" />
+                android:textSize="17sp" />
 
             <TextView
                 android:id="@+id/gn_qty_max"
@@ -330,7 +330,7 @@
                 android:layout_marginStart="4dp"
                 android:text="/4"
                 android:textColor="@color/tp_muted"
-                android:textSize="13sp" />
+                android:textSize="12sp" />
         </LinearLayout>
 
         <!-- ======================= RATE LIMIT BANNER ===================== -->
@@ -382,30 +382,30 @@
             <Button
                 android:id="@+id/gn_get"
                 android:layout_width="0dp"
-                android:layout_height="52dp"
+                android:layout_height="42dp"
                 android:layout_weight="1"
                 android:background="@drawable/bg_gn_get"
                 android:drawableStart="@drawable/ic_plus"
-                android:drawablePadding="8dp"
+                android:drawablePadding="6dp"
                 android:text="@string/gn_get_number"
                 android:textAllCaps="false"
                 android:textColor="#FFFFFFFF"
-                android:textSize="16sp"
+                android:textSize="14sp"
                 android:textStyle="bold" />
 
             <Button
                 android:id="@+id/gn_change"
                 android:layout_width="0dp"
-                android:layout_height="52dp"
+                android:layout_height="42dp"
                 android:layout_marginStart="10dp"
                 android:layout_weight="1"
                 android:background="@drawable/bg_gn_change"
                 android:drawableStart="@drawable/ic_refresh"
-                android:drawablePadding="8dp"
+                android:drawablePadding="6dp"
                 android:text="@string/gn_change"
                 android:textAllCaps="false"
                 android:textColor="#FFFFFFFF"
-                android:textSize="16sp"
+                android:textSize="14sp"
                 android:textStyle="bold" />
         </LinearLayout>
 
@@ -413,13 +413,13 @@
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="18dp"
+            android:layout_marginTop="16dp"
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
             <ImageView
-                android:layout_width="20dp"
-                android:layout_height="20dp"
+                android:layout_width="18dp"
+                android:layout_height="18dp"
                 android:contentDescription="@string/gn_your_numbers"
                 android:src="@drawable/ic_nav_number"
                 android:tint="@color/tp_orange" />
@@ -430,7 +430,7 @@
                 android:layout_marginStart="8dp"
                 android:text="@string/gn_your_numbers"
                 android:textColor="@color/tp_text"
-                android:textSize="17sp"
+                android:textSize="15sp"
                 android:textStyle="bold" />
 
             <TextView
@@ -443,7 +443,7 @@
                 android:paddingVertical="2dp"
                 android:text="0"
                 android:textColor="@color/tp_muted"
-                android:textSize="12sp" />
+                android:textSize="11sp" />
 
             <View
                 android:layout_width="0dp"
@@ -465,19 +465,19 @@
                     android:layout_height="wrap_content"
                     android:text="@string/gn_remove_cc"
                     android:textColor="@color/tp_text"
-                    android:textSize="12sp" />
+                    android:textSize="11sp" />
 
                 <FrameLayout
                     android:id="@+id/gn_cc_track"
-                    android:layout_width="38dp"
-                    android:layout_height="22dp"
+                    android:layout_width="34dp"
+                    android:layout_height="20dp"
                     android:layout_marginStart="8dp"
                     android:background="@drawable/bg_toggle_track">
 
                     <View
                         android:id="@+id/gn_cc_knob"
-                        android:layout_width="16dp"
-                        android:layout_height="16dp"
+                        android:layout_width="14dp"
+                        android:layout_height="14dp"
                         android:layout_gravity="start|center_vertical"
                         android:layout_marginStart="3dp"
                         android:background="@drawable/bg_toggle_knob" />

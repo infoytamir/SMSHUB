@@ -2,7 +2,7 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginBottom="8dp"
+    android:layout_marginBottom="6dp"
     android:background="@drawable/bg_card"
     android:clipToOutline="true"
     android:orientation="vertical">
@@ -12,23 +12,23 @@
         android:layout_height="wrap_content"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingHorizontal="12dp"
-        android:paddingVertical="10dp">
+        android:paddingHorizontal="10dp"
+        android:paddingVertical="8dp">
 
         <FrameLayout
-            android:layout_width="26dp"
-            android:layout_height="26dp">
+            android:layout_width="22dp"
+            android:layout_height="22dp">
 
             <View
                 android:id="@+id/item_num_tile"
-                android:layout_width="26dp"
-                android:layout_height="26dp"
+                android:layout_width="22dp"
+                android:layout_height="22dp"
                 android:background="@drawable/bg_icon_tile" />
 
             <ImageView
                 android:id="@+id/item_num_icon"
-                android:layout_width="17dp"
-                android:layout_height="17dp"
+                android:layout_width="14dp"
+                android:layout_height="14dp"
                 android:layout_gravity="center"
                 android:contentDescription="@string/cd_service_icon"
                 android:scaleType="fitCenter"
@@ -36,15 +36,15 @@
 
             <TextView
                 android:id="@+id/item_num_service"
-                android:layout_width="26dp"
-                android:layout_height="26dp"
+                android:layout_width="22dp"
+                android:layout_height="22dp"
                 android:layout_gravity="center"
                 android:background="@drawable/bg_service_badge"
                 android:backgroundTint="#3b5998"
                 android:gravity="center"
                 android:text="P"
                 android:textColor="#FFFFFF"
-                android:textSize="12sp"
+                android:textSize="10sp"
                 android:textStyle="bold" />
         </FrameLayout>
 
@@ -52,38 +52,38 @@
             android:id="@+id/item_num_flag"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginStart="6dp"
+            android:layout_marginStart="5dp"
             android:text="🌍"
-            android:textSize="13sp" />
+            android:textSize="12sp" />
 
         <TextView
             android:id="@+id/item_num_number"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="8dp"
+            android:layout_marginStart="6dp"
             android:layout_weight="1"
             android:ellipsize="end"
             android:maxLines="1"
             android:text="+0000000000"
             android:textColor="@color/tp_text"
-            android:textSize="15sp"
+            android:textSize="14sp"
             android:textStyle="bold" />
 
         <ImageView
             android:id="@+id/item_num_copy"
-            android:layout_width="30dp"
-            android:layout_height="30dp"
-            android:layout_marginStart="4dp"
+            android:layout_width="26dp"
+            android:layout_height="26dp"
+            android:layout_marginStart="3dp"
             android:background="@drawable/bg_pill"
             android:contentDescription="@string/cd_copy"
-            android:padding="7dp"
+            android:padding="6dp"
             android:src="@drawable/ic_copy"
             android:tint="@color/tp_text" />
 
         <ImageView
             android:id="@+id/item_num_clock"
-            android:layout_width="14dp"
-            android:layout_height="14dp"
+            android:layout_width="12dp"
+            android:layout_height="12dp"
             android:layout_marginStart="2dp"
             android:contentDescription="@string/gn_expires_in"
             android:src="@drawable/ic_clock"
@@ -96,23 +96,23 @@
             android:layout_marginStart="3dp"
             android:text="00:00"
             android:textColor="@color/tp_muted"
-            android:textSize="12sp" />
+            android:textSize="11sp" />
 
         <View
             android:id="@+id/item_num_dot"
-            android:layout_width="7dp"
-            android:layout_height="7dp"
-            android:layout_marginStart="8dp"
+            android:layout_width="6dp"
+            android:layout_height="6dp"
+            android:layout_marginStart="6dp"
             android:background="@drawable/bg_dot_wait" />
 
         <TextView
             android:id="@+id/item_num_status"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginStart="4dp"
+            android:layout_marginStart="3dp"
             android:text="Wait"
             android:textColor="@color/tp_warn"
-            android:textSize="12sp"
+            android:textSize="11sp"
             android:textStyle="bold" />
     </LinearLayout>
 
@@ -120,9 +120,9 @@
         android:id="@+id/item_num_bar"
         style="?android:attr/progressBarStyleHorizontal"
         android:layout_width="match_parent"
-        android:layout_height="4dp"
-        android:layout_marginHorizontal="12dp"
-        android:layout_marginBottom="10dp"
+        android:layout_height="3dp"
+        android:layout_marginHorizontal="10dp"
+        android:layout_marginBottom="8dp"
         android:max="100"
         android:progress="100"
         android:progressBackgroundTint="@color/tp_stroke"
