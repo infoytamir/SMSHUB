@@ -69,6 +69,7 @@
     <string name="gn_quantity">Quantity</string>
     <string name="gn_get_number">Get Number</string>
     <string name="gn_change">Change</string>
+    <string name="gn_change_btn">🔄 Change</string>
     <string name="gn_your_numbers">Your Numbers</string>
     <string name="gn_empty">Tap Get Number above to allocate number(s) here.</string>
     <string name="gn_remove_cc">Remove CC</string>

@@ -243,4 +243,15 @@ object Ui {
         return if (h > 0) String.format(Locale.US, "%d:%02d:%02d", h, m, sec)
         else String.format(Locale.US, "%02d:%02d", m, sec)
     }
+
+    /**
+     * URL of the server-side Telegram avatar proxy for [uid]. The proxy keeps
+     * the bot token on the server, so it works even when t.me is blocked.
+     */
+    fun avatarProxy(uid: Long, username: String = ""): String {
+        if (uid <= 0) return ""
+        val base = PortalConfig.PORTAL_URL.trimEnd('/') + PortalConfig.AVATAR_PATH + "?uid=" + uid
+        val u = username.trim().trimStart('@')
+        return if (u.isBlank()) base else base + "&username=" + Uri.encode(u)
+    }
 }

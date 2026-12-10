@@ -225,12 +225,10 @@ object BotApi {
                 }
             } catch (t: Throwable) {
                 error = t.message ?: t.javaClass.simpleName
-            } finally {
-                try {
-                    conn?.disconnect()
-                } catch (_: Throwable) {
-                }
             }
+            // Keep the socket in the HTTP keep-alive pool instead of calling
+            // disconnect(), so the next action reuses the connection and skips
+            // a fresh TCP/TLS handshake.
 
             val body = result
             val message = error

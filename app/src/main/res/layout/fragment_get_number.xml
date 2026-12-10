@@ -214,8 +214,7 @@
 
                 <FrameLayout
                     android:layout_width="32dp"
-                    android:layout_height="32dp"
-                    android:background="@drawable/bg_icon_tile">
+                    android:layout_height="32dp">
 
                     <TextView
                         android:id="@+id/gn_country_flag"
@@ -385,8 +384,6 @@
                 android:layout_height="42dp"
                 android:layout_weight="1"
                 android:background="@drawable/bg_gn_get"
-                android:drawableStart="@drawable/ic_plus"
-                android:drawablePadding="6dp"
                 android:text="@string/gn_get_number"
                 android:textAllCaps="false"
                 android:textColor="#FFFFFFFF"
@@ -400,9 +397,7 @@
                 android:layout_marginStart="10dp"
                 android:layout_weight="1"
                 android:background="@drawable/bg_gn_change"
-                android:drawableStart="@drawable/ic_refresh"
-                android:drawablePadding="6dp"
-                android:text="@string/gn_change"
+                android:text="@string/gn_change_btn"
                 android:textAllCaps="false"
                 android:textColor="#FFFFFFFF"
                 android:textSize="14sp"

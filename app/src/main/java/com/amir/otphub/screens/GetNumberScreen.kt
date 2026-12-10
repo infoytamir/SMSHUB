@@ -243,7 +243,7 @@ class GetNumberScreen(private val shell: ShellHost) {
         }
         qtyValue.text = "$qty"
         qtyMax.text = "/${maxQty()}"
-        getBtn.text = ctx().getString(R.string.gn_get_number_x, qty)
+        getBtn.text = "➕ " + ctx().getString(R.string.gn_get_number_x, qty)
     }
 
     private fun countrySubtitle(c: Country?): String {

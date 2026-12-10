@@ -39,6 +39,7 @@ import com.amir.otphub.screens.LeaderboardScreen
 import com.amir.otphub.screens.PaymentScreen
 import com.amir.otphub.screens.ProfileScreen
 import com.amir.otphub.screens.SettingsScreen
+import org.json.JSONObject
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -343,7 +344,10 @@ class MainActivity : AppCompatActivity(), ShellHost {
         // Letter avatar sits behind the photo; a loaded photo covers it.
         drawerAvatarLetter.text = name.trim().take(1).uppercase().ifBlank { "U" }
         drawerAvatar.visibility = View.VISIBLE
-        Images.loadCircle(user.photoUrl, drawerAvatar, 0)
+        val proxy = Ui.avatarProxy(user.id, user.username)
+        val primary = proxy.ifBlank { user.photoUrl }
+        val second = user.photoUrl.takeIf { proxy.isNotBlank() && it.isNotBlank() }
+        Images.loadCircle(primary, drawerAvatar, 0, second)
 
         applyBrand()
     }
@@ -364,49 +368,42 @@ class MainActivity : AppCompatActivity(), ShellHost {
     // ---------------------------------------------------------------------
 
     override fun refreshAll() {
-        // Refresh identity + state, and top up the leaderboard so the badge is
-        // populated even before the user opens that tab.
+        // `state` already carries user + config + active + events, so a single
+        // round-trip replaces the old me->state pair (roughly twice as fast).
         // `cat_v` tells the bridge which catalog revision we already hold; when
         // it matches, the `services` array is omitted from the reply.
         val knownCatV = getSharedPreferences(PortalConfig.PREFS, Context.MODE_PRIVATE)
             .getInt("cat_v", 0)
-        BotApi.me { meData, meErr ->
-            if (meData != null) {
-                user = User.parse(meData.optJSONObject("user"))
-                config = AppConfig.parse(meData.optJSONObject("config"))
+        BotApi.state(knownCatV, 0) { stateData, stateErr ->
+            if (stateData != null) {
+                val catV = stateData.optInt("cat_v", 0)
+                stateData.optJSONArray("services")?.let { arr ->
+                    services = arr.objects().map { Service.parse(it) }
+                    reconcileSelection()
+                }
+                stateData.optJSONObject("user")?.let { user = User.parse(it) }
+                stateData.optJSONObject("config")?.let { config = AppConfig.parse(it) }
+                active = stateData.optJSONArray("active")?.objects()?.map { ActiveNumber.parse(it) }
+                    ?: emptyList()
+                events = stateData.optJSONArray("events")?.objects()?.map { OtpEvent.parse(it) }
+                    ?: emptyList()
+                loadedOnce = true
                 setConnected(true)
+                // Remember the catalog revision so the next state call can
+                // skip shipping the whole catalog.
+                getSharedPreferences(PortalConfig.PREFS, Context.MODE_PRIVATE).edit()
+                    .putInt("cat_v", catV).apply()
             } else {
                 if (!loadedOnce) {
                     setConnected(false)
                     offlineOverlay.visibility = View.VISIBLE
-                } else if (meErr != null) {
-                    Ui.toast(this, meErr)
+                } else if (stateErr != null) {
+                    Ui.toast(this, stateErr)
                 }
             }
-            BotApi.state(knownCatV, 0) { stateData, _ ->
-                if (stateData != null) {
-                    val catV = stateData.optInt("cat_v", 0)
-                    stateData.optJSONArray("services")?.let { arr ->
-                        services = arr.objects().map { Service.parse(it) }
-                        reconcileSelection()
-                    }
-                    stateData.optJSONObject("user")?.let { user = User.parse(it) }
-                    stateData.optJSONObject("config")?.let { config = AppConfig.parse(it) }
-                    active = stateData.optJSONArray("active")?.objects()?.map { ActiveNumber.parse(it) }
-                        ?: emptyList()
-                    events = stateData.optJSONArray("events")?.objects()?.map { OtpEvent.parse(it) }
-                        ?: emptyList()
-                    loadedOnce = true
-                    setConnected(true)
-                    // Remember the catalog revision so the next state call can
-                    // skip shipping the whole catalog.
-                    getSharedPreferences(PortalConfig.PREFS, Context.MODE_PRIVATE).edit()
-                        .putInt("cat_v", catV).apply()
-                }
-                notifyScreens()
-                if (services.isEmpty()) loadCatalog()
-                else loadBoard(board.mode)
-            }
+            notifyScreens()
+            if (services.isEmpty()) loadCatalog()
+            else loadBoard(board.mode)
         }
     }
 
@@ -504,25 +501,51 @@ class MainActivity : AppCompatActivity(), ShellHost {
             cb(false, "Pick a service first")
             return
         }
-        BotApi.assign(serviceKey, country.key, prefix, qty.coerceIn(1, 50)) { _, err ->
-            refreshAll()
-            if (err != null) cb(false, err) else cb(true, "")
+        BotApi.assign(serviceKey, country.key, prefix, qty.coerceIn(1, 50)) { data, err ->
+            if (err != null) {
+                refreshAll()
+                cb(false, err)
+            } else {
+                applyServerNumbers(data)
+                cb(true, "")
+            }
         }
     }
 
     override fun changePortfolio(prefix: String, cb: (Boolean, String) -> Unit) {
-        BotApi.change(prefix) { _, err ->
-            if (err == null) refreshAll()
+        BotApi.change(prefix) { data, err ->
+            if (err == null) applyServerNumbers(data) else refreshAll()
             cb(err == null, err ?: "")
         }
     }
 
     override fun releaseNumber(number: String, cb: () -> Unit) {
-        BotApi.release(number) { _, err ->
-            if (err != null) Ui.toast(this, err)
-            refreshAll()
+        BotApi.release(number) { data, err ->
+            if (err != null) {
+                Ui.toast(this, err)
+                refreshAll()
+            } else {
+                applyServerNumbers(data)
+            }
             cb()
         }
+    }
+
+    /**
+     * Applies an assign/change/release reply immediately: the bridge already
+     * returns the fresh number list and user, so the UI updates without a
+     * second state round-trip.
+     */
+    private fun applyServerNumbers(data: JSONObject?) {
+        if (data == null) {
+            refreshAll()
+            return
+        }
+        data.optJSONArray("numbers")?.let { arr ->
+            active = arr.objects().map { ActiveNumber.parse(it) }
+        }
+        data.optJSONObject("user")?.let { user = User.parse(it) }
+        notifyScreens()
     }
 
     override fun loadWithdrawals(cb: (List<Withdrawal>) -> Unit) {

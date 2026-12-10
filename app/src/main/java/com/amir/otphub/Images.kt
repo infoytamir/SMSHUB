@@ -36,7 +36,7 @@ object Images {
      * Loads [url] into [view] cropped to a circle. [fallback] is shown while the
      * request runs and whenever it fails (or [url] is blank).
      */
-    fun loadCircle(url: String?, view: ImageView, fallback: Int) {
+    fun loadCircle(url: String?, view: ImageView, fallback: Int, fallbackUrl: String? = null) {
         val src = url?.trim().orEmpty()
         if (src.isEmpty()) {
             view.tag = null
@@ -51,7 +51,12 @@ object Images {
         }
         if (fallback != 0) view.setImageResource(fallback) else view.setImageDrawable(null)
         pool.execute {
-            val bmp = download(src) ?: return@execute
+            var bmp = download(src)
+            if (bmp == null) {
+                val fb = fallbackUrl?.trim().orEmpty()
+                if (fb.isNotEmpty()) bmp = download(fb)
+            }
+            if (bmp == null) return@execute
             val circled = circle(bmp)
             cache.put(src, circled)
             main.post {

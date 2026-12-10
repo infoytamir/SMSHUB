@@ -28,11 +28,14 @@ object PortalConfig {
      */
     const val API_PATH = "/api.php"
 
+    /** Server-side Telegram avatar proxy (keeps the bot token secret). */
+    const val AVATAR_PATH = "/avatar.php"
+
     /** Bot command the user sends to confirm a pairing code. */
     const val LOGIN_COMMAND = "login"
 
-    const val VERSION_CODE = 12
-    const val VERSION_NAME = "1.5.0"
+    const val VERSION_CODE = 13
+    const val VERSION_NAME = "1.6.0"
 
     /** SharedPreferences file + theme key. */
     const val PREFS = "smshub_prefs"

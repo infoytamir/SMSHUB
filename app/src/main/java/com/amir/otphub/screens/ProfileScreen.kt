@@ -83,7 +83,10 @@ class ProfileScreen(private val shell: ShellHost) {
 
         avatarLetter.text = name.trim().take(1).uppercase().ifBlank { "U" }
         avatar.visibility = View.VISIBLE
-        Images.loadCircle(user.photoUrl, avatar, 0)
+        val proxy = Ui.avatarProxy(user.id, user.username)
+        val primary = proxy.ifBlank { user.photoUrl }
+        val second = user.photoUrl.takeIf { proxy.isNotBlank() && it.isNotBlank() }
+        Images.loadCircle(primary, avatar, 0, second)
 
         balanceTv.text = Ui.money(shell.symbol(), user.balance)
         currencyTv.text = config.currency.ifBlank { "" }
