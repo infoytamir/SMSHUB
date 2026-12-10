@@ -93,6 +93,8 @@ class MainActivity : AppCompatActivity(), ShellHost {
     private var active = listOf<ActiveNumber>()
     private var events = listOf<OtpEvent>()
     private var board = LeaderBoard()
+    /** Bumped on every resume so the bot logo is re-fetched (it may have changed). */
+    private var brandStamp = 0L
 
     private var selectedService: Service? = null
     private var selectedCountry: Country? = null
@@ -364,7 +366,7 @@ class MainActivity : AppCompatActivity(), ShellHost {
         // the token secret). `fresh=1` bypasses the proxy's file cache so a logo
         // changed in BotFather/Telegram shows on the next app launch.
         val botLogo = PortalConfig.PORTAL_URL.trimEnd('/') + PortalConfig.AVATAR_PATH +
-            "?bot=1&fresh=1&v=" + Images.cacheStamp()
+            "?bot=1&fresh=1&v=" + brandStamp
         Images.loadCircle(
             botLogo,
             brandAvatar,
@@ -879,6 +881,17 @@ class MainActivity : AppCompatActivity(), ShellHost {
         if (themeSwapPending) {
             themeSwapPending = false
             swapLauncherAlias(appTheme == PortalConfig.THEME_LIGHT)
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // Re-fetch the bot's logo whenever the app comes back to the foreground:
+        // owners often change it in Telegram/BotFather and expect the app to
+        // update without a reinstall.
+        if (::brandAvatar.isInitialized) {
+            brandStamp++
+            applyBrand()
         }
     }
 
