@@ -23,13 +23,16 @@
                 android:id="@+id/item_num_tile"
                 android:layout_width="22dp"
                 android:layout_height="22dp"
-                android:background="@drawable/bg_icon_tile" />
+                android:background="@drawable/bg_icon_tile"
+                android:visibility="gone" />
 
             <ImageView
                 android:id="@+id/item_num_icon"
-                android:layout_width="14dp"
-                android:layout_height="14dp"
+                android:layout_width="22dp"
+                android:layout_height="22dp"
                 android:layout_gravity="center"
+                android:background="@drawable/bg_icon_tile"
+                android:clipToOutline="true"
                 android:contentDescription="@string/cd_service_icon"
                 android:scaleType="fitCenter"
                 android:visibility="gone" />

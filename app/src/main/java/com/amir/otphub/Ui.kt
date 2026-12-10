@@ -167,8 +167,42 @@ object Ui {
     fun brandIcon(key: String, name: String): Int? {
         val n = (key + " " + name).lowercase().trim()
         if (n == "x" || n.startsWith("x ") || n.endsWith(" x") || "twitter" in n) {
-            return R.drawable.ic_svc_x
+            return R.drawable.ic_svc2_x
         }
+        // Brand icons supplied by the owner (the SVG folder) take priority.
+        val v2 = listOf(
+            "alipay" to R.drawable.ic_svc2_alipay,
+            "bumble" to R.drawable.ic_svc2_bumble,
+            "chatgpt" to R.drawable.ic_svc2_chatgpt,
+            "openai" to R.drawable.ic_svc2_openai,
+            "discord" to R.drawable.ic_svc2_discord,
+            "facebook" to R.drawable.ic_svc2_facebook,
+            "github" to R.drawable.ic_svc2_github,
+            "google" to R.drawable.ic_svc2_google,
+            "imo" to R.drawable.ic_svc2_imo,
+            "instagram" to R.drawable.ic_svc2_instagram,
+            "mastercard" to R.drawable.ic_svc2_mastercard,
+            "meta" to R.drawable.ic_svc2_meta,
+            "microsoft" to R.drawable.ic_svc2_microsoft,
+            "netflix" to R.drawable.ic_svc2_netflix,
+            "nvidia" to R.drawable.ic_svc2_nvidia,
+            "paypal" to R.drawable.ic_svc2_paypal,
+            "samsung" to R.drawable.ic_svc2_samsung,
+            "signal" to R.drawable.ic_svc2_signal,
+            "slack" to R.drawable.ic_svc2_slack,
+            "spotify" to R.drawable.ic_svc2_spotify,
+            "stripe" to R.drawable.ic_svc2_stripe,
+            "telegram" to R.drawable.ic_svc2_telegram,
+            "tiktok" to R.drawable.ic_svc2_tiktok,
+            "visa" to R.drawable.ic_svc2_visa,
+            "vk" to R.drawable.ic_svc2_vk,
+            "wechat" to R.drawable.ic_svc2_wechat,
+            "whatsapp" to R.drawable.ic_svc2_whatsapp,
+            "yandex" to R.drawable.ic_svc2_yandex,
+            "apple" to R.drawable.ic_svc2_apple,
+            "binance" to R.drawable.ic_svc2_binance,
+        )
+        for ((token, res) in v2) if (token in n) return res
         val table = listOf(
             "whatsapp" to R.drawable.ic_svc_whatsapp,
             "telegram" to R.drawable.ic_svc_telegram,

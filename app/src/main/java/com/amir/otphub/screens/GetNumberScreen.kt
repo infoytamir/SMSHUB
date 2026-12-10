@@ -201,7 +201,7 @@ class GetNumberScreen(private val shell: ShellHost) {
             serviceTv.text = svc.name
             serviceSub.text = ctx().getString(R.string.gn_service)
             if (brand != null) {
-                serviceTile.visibility = View.VISIBLE
+                serviceTile.visibility = View.GONE
                 serviceIcon.visibility = View.VISIBLE
                 serviceBadgeText.visibility = View.GONE
                 serviceIcon.setImageResource(brand)
@@ -297,7 +297,7 @@ class GetNumberScreen(private val shell: ShellHost) {
             val letter = item.findViewById<TextView>(R.id.item_num_service)
             val brand = Ui.brandIcon(n.serviceKey, n.service)
             if (brand != null) {
-                tile.visibility = View.VISIBLE
+                tile.visibility = View.GONE
                 icon.visibility = View.VISIBLE
                 letter.visibility = View.GONE
                 icon.setImageResource(brand)

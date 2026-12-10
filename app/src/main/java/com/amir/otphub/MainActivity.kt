@@ -360,7 +360,15 @@ class MainActivity : AppCompatActivity(), ShellHost {
             else -> getString(R.string.app_name)
         }
         brandName.text = name
-        Images.loadCircle(config.botPhoto, brandAvatar, R.drawable.smshub_emblem)
+        // Show the bot's own Telegram logo next to its name (server proxy keeps
+        // the token secret); fall back to the public userpic, then the emblem.
+        val botLogo = PortalConfig.PORTAL_URL.trimEnd('/') + PortalConfig.AVATAR_PATH + "?bot=1"
+        Images.loadCircle(
+            botLogo,
+            brandAvatar,
+            R.drawable.smshub_emblem,
+            config.botPhoto.takeIf { it.isNotBlank() }
+        )
     }
 
     // ---------------------------------------------------------------------
@@ -735,7 +743,7 @@ class MainActivity : AppCompatActivity(), ShellHost {
             val letterV = v.findViewById<TextView>(R.id.svc_letter)
             val res = Ui.brandIcon(svc.key, svc.name)
             if (res != null) {
-                tileV.visibility = View.VISIBLE
+                tileV.visibility = View.GONE
                 iconV.visibility = View.VISIBLE
                 letterV.visibility = View.GONE
                 iconV.setImageResource(res)
