@@ -68,11 +68,10 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="7dp"
-                        android:gravity="center"
-                        android:text="U\nS\nD\nT"
+                        android:gravity="center_vertical"
+                        android:text="USDT"
                         android:textColor="@color/tp_muted"
-                        android:textSize="10sp"
-                        android:textStyle="bold" />
+                        android:textSize="13sp" />
                 </LinearLayout>
             </LinearLayout>
 
@@ -94,10 +93,18 @@
                     android:tint="@color/tp_success" />
 
                 <TextView
-                    android:id="@+id/gn_earn"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="7dp"
+                    android:text="@string/gn_earn"
+                    android:textColor="@color/tp_success"
+                    android:textSize="12sp" />
+
+                <TextView
+                    android:id="@+id/gn_earn"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="5dp"
                     android:text="+$0.000"
                     android:textColor="@color/tp_success"
                     android:textSize="13sp"
@@ -208,8 +215,7 @@
                 <FrameLayout
                     android:layout_width="36dp"
                     android:layout_height="36dp"
-                    android:background="@drawable/bg_service_badge"
-                    android:backgroundTint="@color/tp_surface_alt">
+                    android:background="@drawable/bg_icon_tile">
 
                     <TextView
                         android:id="@+id/gn_country_flag"
@@ -217,7 +223,7 @@
                         android:layout_height="wrap_content"
                         android:layout_gravity="center"
                         android:text="🌍"
-                        android:textSize="14sp" />
+                        android:textSize="16sp" />
                 </FrameLayout>
 
                 <LinearLayout
@@ -289,13 +295,13 @@
 
             <TextView
                 android:id="@+id/gn_qty_minus"
-                android:layout_width="38dp"
-                android:layout_height="38dp"
-                android:background="@drawable/bg_step_btn"
+                android:layout_width="36dp"
+                android:layout_height="36dp"
+                android:background="@drawable/bg_step_square"
                 android:gravity="center"
                 android:text="−"
                 android:textColor="@color/tp_text"
-                android:textSize="22sp" />
+                android:textSize="20sp" />
 
             <TextView
                 android:id="@+id/gn_qty_value"
@@ -304,18 +310,18 @@
                 android:gravity="center"
                 android:text="1"
                 android:textColor="@color/tp_text"
-                android:textSize="18sp"
+                android:textSize="17sp"
                 android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/gn_qty_plus"
-                android:layout_width="38dp"
-                android:layout_height="38dp"
-                android:background="@drawable/bg_step_btn"
+                android:layout_width="36dp"
+                android:layout_height="36dp"
+                android:background="@drawable/bg_step_square"
                 android:gravity="center"
                 android:text="+"
                 android:textColor="@color/tp_text"
-                android:textSize="22sp" />
+                android:textSize="20sp" />
 
             <TextView
                 android:id="@+id/gn_qty_max"
