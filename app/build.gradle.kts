@@ -11,13 +11,33 @@ android {
         applicationId = "com.amir.otphub"
         minSdk = 24
         targetSdk = 34
-        versionCode = 11
-        versionName = "1.4.3"
+        versionCode = 12
+        versionName = "1.5.0"
+    }
+
+    // Stable signing so updates install over the previous build instead of
+    // failing with "App not installed" (each CI run used to generate a fresh
+    // debug key). The keystore is supplied by CI as an encrypted secret.
+    val stableKeystorePath = System.getenv("KEYSTORE_PATH")
+    val stableKeystore = if (!stableKeystorePath.isNullOrBlank()) file(stableKeystorePath) else null
+    val hasStableSigning = stableKeystore != null &&
+        stableKeystore.exists() && stableKeystore.length() > 0
+
+    signingConfigs {
+        if (hasStableSigning) {
+            create("stable") {
+                storeFile = stableKeystore
+                storePassword = System.getenv("KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("KEY_ALIAS")
+                keyPassword = System.getenv("KEY_PASSWORD")
+            }
+        }
     }
 
     buildTypes {
         release {
             isMinifyEnabled = true
+            if (hasStableSigning) signingConfig = signingConfigs.getByName("stable")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
@@ -25,6 +45,7 @@ android {
         }
         debug {
             isMinifyEnabled = false
+            if (hasStableSigning) signingConfig = signingConfigs.getByName("stable")
         }
     }
 

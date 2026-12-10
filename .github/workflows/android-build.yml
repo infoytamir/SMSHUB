@@ -36,10 +36,20 @@ jobs:
         restore-keys: |
           ${{ runner.os }}-gradle-
 
+    - name: Decode signing keystore
+      run: |
+        KS_DIR="$RUNNER_TEMP/signing"
+        mkdir -p "$KS_DIR"
+        printf '%s' "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > "$KS_DIR/release.keystore"
+        echo "KEYSTORE_PATH=$KS_DIR/release.keystore" >> "$GITHUB_ENV"
+
     - name: Build Debug APK
       run: gradle assembleDebug
       env:
         GRADLE_USER_HOME: ~/.gradle
+        KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+        KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
 
     - name: Upload Debug APK
       uses: actions/upload-artifact@v4
