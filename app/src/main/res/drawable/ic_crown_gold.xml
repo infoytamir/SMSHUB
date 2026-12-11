@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="34dp"
+    android:height="26dp"
+    android:viewportWidth="34"
+    android:viewportHeight="26">
+    <!-- Crown body -->
+    <path
+        android:fillColor="#FFD166"
+        android:pathData="M2.6,8.4 L9.4,13.6 L17,4.2 L24.6,13.6 L31.4,8.4 L28.9,20.4 L5.1,20.4 Z" />
+    <!-- Shading -->
+    <path
+        android:fillColor="#F0A93C"
+        android:pathData="M5.1,20.4 L28.9,20.4 L28.4,22.6 L5.6,22.6 Z" />
+    <!-- Jewels -->
+    <path
+        android:fillColor="#FFF3BF"
+        android:pathData="M2.6,8.4 m-2.6,0 a2.6,2.6 0 1,0 5.2,0 a2.6,2.6 0 1,0 -5.2,0" />
+    <path
+        android:fillColor="#FFF3BF"
+        android:pathData="M17,4.2 m-3,0 a3,3 0 1,0 6,0 a3,3 0 1,0 -6,0" />
+    <path
+        android:fillColor="#FFF3BF"
+        android:pathData="M31.4,8.4 m-2.6,0 a2.6,2.6 0 1,0 5.2,0 a2.6,2.6 0 1,0 -5.2,0" />
+</vector>

@@ -3,49 +3,79 @@
     android:layout_width="0dp"
     android:layout_height="wrap_content"
     android:layout_weight="1"
-    android:gravity="center"
+    android:gravity="center_horizontal"
     android:orientation="vertical"
-    android:paddingHorizontal="4dp">
+    android:paddingHorizontal="3dp">
 
-    <ImageView
-        android:id="@+id/item_pod_photo"
-        android:layout_width="44dp"
-        android:layout_height="44dp"
-        android:layout_marginBottom="6dp"
-        android:background="@drawable/bg_pod_photo"
-        android:contentDescription="@string/cd_avatar"
-        android:scaleType="centerCrop"
-        android:src="@drawable/ic_avatar" />
+    <FrameLayout
+        android:id="@+id/item_pod_frame"
+        android:layout_width="match_parent"
+        android:layout_height="104dp">
+
+        <ImageView
+            android:id="@+id/item_pod_photo"
+            android:layout_width="76dp"
+            android:layout_height="76dp"
+            android:layout_gravity="bottom|center_horizontal"
+            android:background="@drawable/bg_ring_gold"
+            android:contentDescription="@string/cd_avatar"
+            android:padding="3dp"
+            android:scaleType="centerCrop"
+            android:src="@drawable/ic_avatar" />
+
+        <ImageView
+            android:id="@+id/item_pod_crown"
+            android:layout_width="34dp"
+            android:layout_height="26dp"
+            android:layout_gravity="top|center_horizontal"
+            android:contentDescription="@null"
+            android:src="@drawable/ic_crown_gold" />
+    </FrameLayout>
 
     <TextView
         android:id="@+id/item_pod_name"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:layout_marginTop="3dp"
         android:ellipsize="end"
         android:gravity="center"
         android:maxLines="1"
         android:text="—"
         android:textColor="@color/tp_text"
-        android:textSize="13sp"
+        android:textSize="12sp"
         android:textStyle="bold" />
 
     <TextView
         android:id="@+id/item_pod_count"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:layout_marginTop="1dp"
         android:gravity="center"
-        android:layout_marginTop="2dp"
         android:text="0 OTP"
         android:textColor="@color/tp_orange"
-        android:textSize="12sp"
+        android:textSize="11sp"
         android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/item_pod_reward"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="5dp"
+        android:background="@drawable/bg_reward_pill"
+        android:paddingHorizontal="10dp"
+        android:paddingVertical="3dp"
+        android:text="$0.00"
+        android:textColor="#2A1A05"
+        android:textSize="11sp"
+        android:textStyle="bold"
+        android:visibility="gone" />
 
     <FrameLayout
         android:id="@+id/item_pod_pedestal"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
-        android:background="@drawable/bg_card"
+        android:layout_height="64dp"
+        android:layout_marginTop="6dp"
+        android:background="@drawable/bg_podium_gold"
         android:minHeight="44dp">
 
         <TextView
@@ -54,8 +84,8 @@
             android:layout_height="wrap_content"
             android:layout_gravity="center"
             android:text="#1"
-            android:textColor="@color/tp_text"
-            android:textSize="22sp"
+            android:textColor="#FFE7B0"
+            android:textSize="21sp"
             android:textStyle="bold" />
     </FrameLayout>
 </LinearLayout>

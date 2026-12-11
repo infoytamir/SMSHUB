@@ -11,8 +11,8 @@ android {
         applicationId = "com.amir.otphub"
         minSdk = 24
         targetSdk = 34
-        versionCode = 27
-        versionName = "1.8.8"
+        versionCode = 28
+        versionName = "1.8.9"
     }
 
     // Stable signing so updates install over the previous build instead of

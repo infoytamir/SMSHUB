@@ -1,7 +1,9 @@
 package com.amir.otphub.screens
 
+import android.content.res.ColorStateList
 import android.graphics.Color
 import android.view.View
+import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ProgressBar
@@ -10,13 +12,15 @@ import com.amir.otphub.LeaderBoard
 import com.amir.otphub.LeaderRow
 import com.amir.otphub.Images
 import com.amir.otphub.R
+import com.amir.otphub.RewardPlan
 import com.amir.otphub.ShellHost
 import com.amir.otphub.Ui
+import java.util.Locale
 
 /**
- * "Leaderboard" screen: a 3-place podium, the user's own standing card and the
- * full ranked list for the selected window (today / weekly / all-time).
- * Profile pictures are shown next to each user.
+ * "Leaderboard" screen: a crown podium, the user's own standing, the real
+ * leaderboard reward tiers and the full ranked list for the selected window
+ * (today / weekly / all-time).
  */
 class LeaderboardScreen(private val shell: ShellHost) {
 
@@ -34,6 +38,13 @@ class LeaderboardScreen(private val shell: ShellHost) {
     private val meBar: ProgressBar = view.findViewById(R.id.lb_me_bar)
     private val meHint: TextView = view.findViewById(R.id.lb_me_hint)
 
+    private val rewardsCard: View = view.findViewById(R.id.lb_rewards_card)
+    private val rewardsNote: TextView = view.findViewById(R.id.lb_rewards_note)
+    private val rewardsSub: TextView = view.findViewById(R.id.lb_rewards_sub)
+    private val rewardsList: LinearLayout = view.findViewById(R.id.lb_rewards_list)
+    private val rewardsBar: ProgressBar = view.findViewById(R.id.lb_rewards_bar)
+    private val rewardsHint: TextView = view.findViewById(R.id.lb_rewards_hint)
+
     private val tabToday: TextView = view.findViewById(R.id.lb_tab_today)
     private val tabWeekly: TextView = view.findViewById(R.id.lb_tab_weekly)
     private val tabAllTime: TextView = view.findViewById(R.id.lb_tab_alltime)
@@ -42,6 +53,14 @@ class LeaderboardScreen(private val shell: ShellHost) {
     private var loadAtMs = 0L
     private var closesInSec = -1L
     private var loadedMode = ""
+    private var lastSig = ""
+    private var renderedMode = ""
+    private var podiumAnimated = false
+    private var rewardsWasVisible = false
+
+    private val gold = Color.parseColor("#FFCD5F")
+    private val onGold = Color.parseColor("#2A1A05")
+    private val muted = Ui.color("#A6988D", Color.GRAY)
 
     init {
         tabToday.setOnClickListener { setMode("today") }
@@ -53,10 +72,8 @@ class LeaderboardScreen(private val shell: ShellHost) {
     }
 
     fun refresh() {
-        // Render the shell's cached board. The shell performs exactly one
-        // leaderboard fetch per refresh cycle (see MainActivity.loadBoard) and
-        // pushes it through onBoard(); fetching here too would double every
-        // request. Mode switches and the LIVE chip fetch explicitly.
+        // Render the shell's cached board. `state` now ships today's board in
+        // the same response, so opening the app never waits for a second call.
         val board = shell.board()
         // Don't paint another window's rows under this window's tab.
         if (board.rows.isNotEmpty() && board.mode.isNotBlank() && board.mode != mode) return
@@ -70,6 +87,7 @@ class LeaderboardScreen(private val shell: ShellHost) {
 
     private fun setMode(m: String) {
         mode = m
+        podiumAnimated = false
         paintTabs()
         load(m, force = true)
     }
@@ -88,7 +106,7 @@ class LeaderboardScreen(private val shell: ShellHost) {
 
     private fun paintTabs() {
         val onFg = Color.WHITE
-        val offFg = Ui.color("#A6988D", Color.GRAY)
+        val offFg = muted
         fun paint(tv: TextView, on: Boolean) {
             tv.background = view.context.getDrawable(
                 if (on) R.drawable.bg_btn_orange else R.drawable.bg_pill
@@ -101,6 +119,14 @@ class LeaderboardScreen(private val shell: ShellHost) {
     }
 
     private fun render(board: LeaderBoard) {
+        // The shell re-pushes the same board every 30s. Repainting identical
+        // data would restart the podium animations and make the tab flicker,
+        // so only a real change (new OTP, rank, mode or reward config) redraws.
+        val sig = signature(board)
+        if (sig == lastSig && mode == renderedMode) return
+        lastSig = sig
+        renderedMode = mode
+
         paintTabs()
         title.text = when (mode) {
             "weekly" -> "Weekly Leaderboard"
@@ -108,10 +134,26 @@ class LeaderboardScreen(private val shell: ShellHost) {
             else -> "Today Leaderboard"
         }
         sub.text = buildSub(board)
-        renderPodium(board.rows)
-        renderList(board.rows)
+        renderPodium(board)
+        renderRewards(board)
+        renderList(board)
         renderStanding(board)
         empty.visibility = if (board.rows.isEmpty()) View.VISIBLE else View.GONE
+    }
+
+    private fun signature(board: LeaderBoard): String {
+        val sb = StringBuilder(mode)
+        sb.append('|').append(board.myCount).append('/').append(board.myRank)
+        sb.append('/').append(board.closesIn)
+        for (row in board.rows) {
+            sb.append(';').append(row.uid).append(':').append(row.count).append(':').append(row.rank)
+        }
+        val rw = board.rewards
+        sb.append("|r:").append(rw.symbol).append(rw.daily.on).append(rw.daily.totalRanks)
+        for (t in rw.daily.tiers) sb.append(',').append(t.target).append('=').append(t.reward)
+        sb.append(";w:").append(rw.weekly.on).append(rw.weekly.totalRanks)
+        for (t in rw.weekly.tiers) sb.append(',').append(t.target).append('=').append(t.reward)
+        return sb.toString()
     }
 
     private fun buildSub(board: LeaderBoard): String {
@@ -129,51 +171,194 @@ class LeaderboardScreen(private val shell: ShellHost) {
         val h = sec / 3600
         val m = (sec % 3600) / 60
         val s = sec % 60
-        return String.format("%02d:%02d:%02d", h, m, s)
+        return String.format(Locale.US, "%02d:%02d:%02d", h, m, s)
     }
 
-    private fun renderPodium(rows: List<LeaderRow>) {
+    // -----------------------------------------------------------------------
+    // Podium
+    // -----------------------------------------------------------------------
+
+    private fun renderPodium(board: LeaderBoard) {
         podium.removeAllViews()
-        if (rows.size < 1) return
+        if (board.rows.isEmpty()) return
+        val plan = board.rewards.plan(mode)
+        val symbol = board.symbol.ifBlank { shell.user().symbol }
+
         // Podium order: 2nd, 1st, 3rd (1st in the middle, raised).
-        val order = listOfNotNull(
-            rows.getOrNull(1),
-            rows.getOrNull(0),
-            rows.getOrNull(2)
-        )
-        for (row in order) {
+        val order = listOfNotNull(rowAt(board, 1), rowAt(board, 0), rowAt(board, 2))
+        for ((index, row) in order.withIndex()) {
             val item = Ui.inflate(view.context, R.layout.item_leader_podium, podium)
+            val frame = item.findViewById<FrameLayout>(R.id.item_pod_frame)
             val photo = item.findViewById<ImageView>(R.id.item_pod_photo)
-            item.findViewById<TextView>(R.id.item_pod_name).text = row.name
-            item.findViewById<TextView>(R.id.item_pod_count).text = "${row.count} OTP"
-            val rankTv = item.findViewById<TextView>(R.id.item_pod_rank)
-            rankTv.text = "#${row.rank}"
+            val crown = item.findViewById<ImageView>(R.id.item_pod_crown)
+            val name = item.findViewById<TextView>(R.id.item_pod_name)
+            val count = item.findViewById<TextView>(R.id.item_pod_count)
+            val reward = item.findViewById<TextView>(R.id.item_pod_reward)
             val pedestal = item.findViewById<View>(R.id.item_pod_pedestal)
-            val height = when (row.rank) {
-                1 -> 92
-                2 -> 70
-                else -> 56
-            }
-            (pedestal.layoutParams as? LinearLayout.LayoutParams)
-                ?.let { it.height = Ui.dp(view.context, height) }
+            val rankTv = item.findViewById<TextView>(R.id.item_pod_rank)
+
+            val frameH: Int
+            val avatar: Int
+            val crownW: Int
+            val crownH: Int
+            val pedestalH: Int
+            val ring: Int
+            val podBg: Int
+            val crownSrc: Int
+            val rankColor: Int
             when (row.rank) {
-                1 -> rankTv.setTextColor(Color.parseColor("#E8794A"))
-                2 -> rankTv.setTextColor(Color.parseColor("#C9C4CF"))
-                else -> rankTv.setTextColor(Color.parseColor("#C79A6B"))
+                1 -> {
+                    frameH = 112; avatar = 78; crownW = 40; crownH = 31; pedestalH = 96
+                    ring = R.drawable.bg_ring_gold; podBg = R.drawable.bg_podium_gold
+                    crownSrc = R.drawable.ic_crown_gold; rankColor = Color.parseColor("#FFE7B0")
+                }
+                2 -> {
+                    frameH = 100; avatar = 64; crownW = 30; crownH = 23; pedestalH = 76
+                    ring = R.drawable.bg_ring_silver; podBg = R.drawable.bg_podium_silver
+                    crownSrc = R.drawable.ic_crown_silver; rankColor = Color.parseColor("#EAF0FA")
+                }
+                else -> {
+                    frameH = 92; avatar = 56; crownW = 26; crownH = 20; pedestalH = 64
+                    ring = R.drawable.bg_ring_bronze; podBg = R.drawable.bg_podium_bronze
+                    crownSrc = R.drawable.ic_crown_bronze; rankColor = Color.parseColor("#FFD3AE")
+                }
             }
+
+            (frame.layoutParams as? LinearLayout.LayoutParams)?.height = Ui.dp(view.context, frameH)
+            (photo.layoutParams as? FrameLayout.LayoutParams)?.let {
+                it.width = Ui.dp(view.context, avatar)
+                it.height = Ui.dp(view.context, avatar)
+                photo.layoutParams = it
+            }
+            photo.setBackgroundResource(ring)
+            (crown.layoutParams as? FrameLayout.LayoutParams)?.let {
+                it.width = Ui.dp(view.context, crownW)
+                it.height = Ui.dp(view.context, crownH)
+                crown.layoutParams = it
+            }
+            crown.setImageResource(crownSrc)
+            (pedestal.layoutParams as? LinearLayout.LayoutParams)?.height = Ui.dp(view.context, pedestalH)
+            pedestal.setBackgroundResource(podBg)
+
+            name.text = row.name
+            count.text = "${row.count} OTP"
+            rankTv.text = "#${row.rank}"
+            rankTv.setTextColor(rankColor)
+
+            // Reward this user has already unlocked by completing tiers.
+            val unlocked = plan?.unlocked(row.count) ?: 0.0
+            if (plan != null && unlocked > 0.0) {
+                reward.visibility = View.VISIBLE
+                reward.text = money(symbol, unlocked)
+            } else {
+                reward.visibility = View.GONE
+            }
+
             // Real photo via the server proxy (uid known), public t.me userpic as
             // the fallback, and a coloured letter avatar when there is no photo.
             val primary = Ui.avatarProxy(row.uid)
             val src = primary.ifBlank { row.photoUrl }
             val second = row.photoUrl.takeIf { primary.isNotBlank() && it.isNotBlank() }
             Images.loadCircle(src, photo, R.drawable.ic_avatar, second, row.name)
+
+            // Staggered entrance: a small pop for each place (first paint only).
+            if (!podiumAnimated) {
+                item.alpha = 0f
+                item.translationY = Ui.dp(view.context, 14).toFloat()
+                item.scaleX = 0.94f
+                item.scaleY = 0.94f
+                item.animate()
+                    .alpha(1f)
+                    .translationY(0f)
+                    .scaleX(1f)
+                    .scaleY(1f)
+                    .setStartDelay(60L + index * 70L)
+                    .setDuration(240L)
+                    .start()
+            }
+
             podium.addView(item)
+        }
+        podiumAnimated = true
+    }
+
+    private fun rowAt(board: LeaderBoard, index: Int): LeaderRow? = board.rows.getOrNull(index)
+
+    // -----------------------------------------------------------------------
+    // Reward tiers
+    // -----------------------------------------------------------------------
+
+    private fun renderRewards(board: LeaderBoard) {
+        val plan = board.rewards.plan(mode)
+        if (plan == null || plan.tiers.isEmpty()) {
+            rewardsCard.visibility = View.GONE
+            rewardsWasVisible = false
+            return
+        }
+        val symbol = board.symbol.ifBlank { shell.user().symbol }
+        val myCount = currentCount(board)
+
+        rewardsNote.text = if (plan.totalRanks > 0) "TOP ${plan.totalRanks} PAID" else "ALL RANKS PAID"
+        rewardsSub.text = when (mode) {
+            "weekly" -> "Weekly tier rewards — complete a target to get paid."
+            else -> "Complete today's OTP targets to earn cash rewards."
+        }
+
+        rewardsList.removeAllViews()
+        for (tier in plan.tiers) {
+            val item = Ui.inflate(view.context, R.layout.item_lb_tier, rewardsList)
+            val target = item.findViewById<TextView>(R.id.item_tier_target)
+            val value = item.findViewById<TextView>(R.id.item_tier_reward)
+            val done = myCount >= tier.target
+            target.text = "${tier.target} OTP"
+            target.setTextColor(if (done) onGold else Ui.color("#F7F1EA", Color.WHITE))
+            value.text = money(symbol, tier.reward)
+            value.setTextColor(if (done) Color.parseColor("#6A4308") else gold)
+            item.setBackgroundResource(if (done) R.drawable.bg_tier_done else R.drawable.bg_tier_todo)
+            rewardsList.addView(item)
+        }
+
+        val next = plan.next(myCount)
+        if (next != null) {
+            rewardsBar.progress = (myCount * 100 / next.target).coerceIn(0, 100)
+            rewardsHint.text =
+                "${next.target - myCount} more OTP to unlock ${money(symbol, next.reward)}" +
+                    rankNote(plan, board)
+        } else {
+            rewardsBar.progress = 100
+            rewardsHint.text =
+                "All tiers unlocked — ${money(symbol, plan.unlocked(myCount))} earned" +
+                    rankNote(plan, board)
+        }
+        rewardsBar.progressTintList = ColorStateList.valueOf(gold)
+
+        rewardsCard.visibility = View.VISIBLE
+        if (!rewardsWasVisible) {
+            // Fade the card in the first time instead of snapping it into place.
+            rewardsCard.alpha = 0f
+            rewardsCard.animate().alpha(1f).setDuration(220L).start()
+            rewardsWasVisible = true
         }
     }
 
-    private fun renderList(rows: List<LeaderRow>) {
+    private fun rankNote(plan: RewardPlan, board: LeaderBoard): String {
+        if (plan.totalRanks <= 0) return ""
+        val rank = if (board.myRank > 0) board.myRank else shell.board().myRank
+        return if (rank > plan.totalRanks) " · reach top ${plan.totalRanks} to get paid" else ""
+    }
+
+    private fun currentCount(board: LeaderBoard): Int =
+        if (board.myCount > 0) board.myCount else shell.board().myCount
+
+    // -----------------------------------------------------------------------
+    // Ranked list
+    // -----------------------------------------------------------------------
+
+    private fun renderList(board: LeaderBoard) {
         list.removeAllViews()
-        for (row in rows) {
+        val plan = board.rewards.plan(mode)
+        val symbol = board.symbol.ifBlank { shell.user().symbol }
+        for (row in board.rows) {
             val item = Ui.inflate(view.context, R.layout.item_leader_rank, list)
             val photo = item.findViewById<ImageView>(R.id.item_lb_photo)
             item.findViewById<TextView>(R.id.item_lb_rank).text = "#${row.rank}"
@@ -181,6 +366,14 @@ class LeaderboardScreen(private val shell: ShellHost) {
             item.findViewById<TextView>(R.id.item_lb_sub).text =
                 if (row.sub.isNotBlank()) "ID ${row.sub}" else ""
             item.findViewById<TextView>(R.id.item_lb_count).text = "${row.count} OTP"
+            val rewardTv = item.findViewById<TextView>(R.id.item_lb_reward)
+            val unlocked = plan?.unlocked(row.count) ?: 0.0
+            if (plan != null && unlocked > 0.0) {
+                rewardTv.visibility = View.VISIBLE
+                rewardTv.text = money(symbol, unlocked)
+            } else {
+                rewardTv.visibility = View.GONE
+            }
             // Real photo via the server proxy (uid known), public t.me userpic as
             // the fallback, and a coloured letter avatar when there is no photo.
             val primary = Ui.avatarProxy(row.uid)
@@ -194,7 +387,7 @@ class LeaderboardScreen(private val shell: ShellHost) {
         }
 
         // Append the user's own row when they are outside the fetched page.
-        val mine = rows.firstOrNull { it.me }
+        val mine = board.rows.firstOrNull { it.me }
         val myRank = shell.board().myRank
         if (mine == null && myRank > 0) {
             val item = Ui.inflate(view.context, R.layout.item_leader_rank, list)
@@ -202,7 +395,16 @@ class LeaderboardScreen(private val shell: ShellHost) {
             item.findViewById<TextView>(R.id.item_lb_rank).text = "#$myRank"
             item.findViewById<TextView>(R.id.item_lb_name).text = shell.user().displayName
             item.findViewById<TextView>(R.id.item_lb_sub).text = "ID ${maskId(shell.user().id)}"
-            item.findViewById<TextView>(R.id.item_lb_count).text = "${shell.board().myCount} OTP"
+            val myCount = currentCount(board)
+            item.findViewById<TextView>(R.id.item_lb_count).text = "$myCount OTP"
+            val rewardTv = item.findViewById<TextView>(R.id.item_lb_reward)
+            val unlocked = plan?.unlocked(myCount) ?: 0.0
+            if (plan != null && unlocked > 0.0) {
+                rewardTv.visibility = View.VISIBLE
+                rewardTv.text = money(symbol, unlocked)
+            } else {
+                rewardTv.visibility = View.GONE
+            }
             val u = shell.user()
             val proxy = Ui.avatarProxy(u.id, u.username)
             val primary = proxy.ifBlank { shell.board().myPhotoUrl.ifBlank { u.photoUrl } }
@@ -217,7 +419,7 @@ class LeaderboardScreen(private val shell: ShellHost) {
         val user = shell.user()
         meName.text = user.displayName
         val rank = if (board.myRank > 0) board.myRank else shell.board().myRank
-        val count = if (board.myCount > 0) board.myCount else shell.board().myCount
+        val count = currentCount(board)
         meRank.text = if (rank > 0) "Rank #$rank" else "Unranked"
 
         // Use the server avatar proxy for the current user (their uid is known).
@@ -242,6 +444,11 @@ class LeaderboardScreen(private val shell: ShellHost) {
         } else {
             "Not ranked yet"
         }
+    }
+
+    private fun money(symbol: String, value: Double): String {
+        val sym = symbol.ifBlank { "$" }
+        return sym + String.format(Locale.US, "%.2f", value)
     }
 
     private fun maskId(id: Long): String {

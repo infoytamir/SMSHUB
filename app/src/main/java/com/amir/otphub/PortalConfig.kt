@@ -28,14 +28,25 @@ object PortalConfig {
      */
     const val API_PATH = "/api.php"
 
+    /**
+     * Direct bridge endpoint (the Python service behind `api.php`).
+     *
+     * Talking to it directly removes the PHP hop plus one public-internet
+     * round-trip, which is most of the app's first-load latency. It uses the
+     * same JSON protocol and the same bearer token; [USE_DIRECT_BRIDGE] keeps
+     * `api.php` as an automatic fallback when this host is unreachable.
+     */
+    const val BRIDGE_URL = "http://162.35.28.11:20003/rpc"
+    const val USE_DIRECT_BRIDGE = true
+
     /** Server-side Telegram avatar proxy (keeps the bot token secret). */
     const val AVATAR_PATH = "/avatar.php"
 
     /** Bot command the user sends to confirm a pairing code. */
     const val LOGIN_COMMAND = "login"
 
-    const val VERSION_CODE = 27
-    const val VERSION_NAME = "1.8.8"
+    const val VERSION_CODE = 28
+    const val VERSION_NAME = "1.8.9"
 
     /** SharedPreferences file + theme key. */
     const val PREFS = "smshub_prefs"

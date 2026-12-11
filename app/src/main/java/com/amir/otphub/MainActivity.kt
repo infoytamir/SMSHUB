@@ -486,7 +486,13 @@ class MainActivity : AppCompatActivity(), ShellHost {
                 offlineOverlay.visibility = View.GONE
                 hideSkeleton()
                 notifyScreens()
-                if (services.isEmpty()) loadCatalog() else loadBoard(board.mode)
+                if (services.isEmpty()) {
+                    loadCatalog()
+                } else if (!stateData.has("lb") && board.rows.isEmpty()) {
+                    // Older bridge without the bundled leaderboard: fetch it
+                    // once in the background so the tab still works.
+                    loadBoard(board.mode)
+                }
                 return@state
             }
 
@@ -532,6 +538,7 @@ class MainActivity : AppCompatActivity(), ShellHost {
             ?: emptyList()
         events = stateData.optJSONArray("events")?.objects()?.map { OtpEvent.parse(it) }
             ?: emptyList()
+        stateData.optJSONObject("lb")?.let { board = LeaderBoard.parse(it) }
         loadedOnce = true
         setConnected(true)
         getSharedPreferences(PortalConfig.PREFS, Context.MODE_PRIVATE).edit()
@@ -546,6 +553,7 @@ class MainActivity : AppCompatActivity(), ShellHost {
             stateData.optJSONObject("user")?.let { snap.put("user", it) }
             stateData.optJSONObject("config")?.let { snap.put("config", it) }
             stateData.optJSONArray("active")?.let { snap.put("active", it) }
+            stateData.optJSONObject("lb")?.let { snap.put("lb", it) }
             stateData.optJSONArray("events")?.let { arr ->
                 val cutoff = System.currentTimeMillis() / 1000.0 - 86_400.0
                 val keep = org.json.JSONArray()
@@ -577,6 +585,7 @@ class MainActivity : AppCompatActivity(), ShellHost {
             snap.optJSONArray("events")?.let {
                 events = it.objects().map { o -> OtpEvent.parse(o) }
             }
+            snap.optJSONObject("lb")?.let { board = LeaderBoard.parse(it) }
             hasCachedState = true
             notifyScreens()
         } catch (_: Throwable) {

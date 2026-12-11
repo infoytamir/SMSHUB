@@ -5,4 +5,9 @@
             <certificates src="system" />
         </trust-anchors>
     </base-config>
+    <!-- Direct bridge socket. Plain HTTP is only allowed for this exact host;
+         every other request (api.php, avatars, downloads) stays HTTPS-only. -->
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="false">162.35.28.11</domain>
+    </domain-config>
 </network-security-config>

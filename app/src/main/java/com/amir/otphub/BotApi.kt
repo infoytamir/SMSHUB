@@ -157,82 +157,112 @@ object BotApi {
     // -----------------------------------------------------------------------
 
     /**
-     * POSTs [payload] to `api.php`. [token] is only used to decide whether the
-     * request should skip the "signed in" guard, the payload already carries it.
+     * POSTs [payload] to the bridge. The direct bridge is tried first (same
+     * JSON protocol as `api.php`); when it cannot be reached the request
+     * transparently falls back to the HTTPS PHP endpoint, so the app keeps
+     * working on networks that block the bridge port.
      */
     private fun post(payload: JSONObject, token: String?, cb: Callback) {
+        val body = payload.toString()
         worker.execute {
+            val endpoints = ArrayList<String>(2)
+            if (PortalConfig.USE_DIRECT_BRIDGE) endpoints.add(PortalConfig.BRIDGE_URL)
+            endpoints.add(apiUrl)
+
             var result: JSONObject? = null
             var error: String? = null
-            var conn: HttpURLConnection? = null
-            try {
-                conn = (URL(apiUrl).openConnection() as HttpURLConnection).apply {
-                    requestMethod = "POST"
-                    connectTimeout = 15_000
-                    readTimeout = 30_000
-                    doOutput = true
-                    setRequestProperty("Content-Type", "application/json; charset=utf-8")
-                    setRequestProperty("Accept", "application/json")
-                    // Identifies the native client to the PHP endpoint / logs.
-                    setRequestProperty("X-TelePulse-App", PortalConfig.APP_TAG)
-                    setRequestProperty("X-App-Version-Code", PortalConfig.VERSION_CODE.toString())
-                    setRequestProperty("X-App-Version-Name", PortalConfig.VERSION_NAME)
-                }
-
-                OutputStreamWriter(conn.outputStream, Charsets.UTF_8).use {
-                    it.write(payload.toString())
-                }
-
-                val code = conn.responseCode
-                val stream = if (code in 200..299) conn.inputStream else conn.errorStream
-                val text = stream?.let { input ->
-                    BufferedReader(InputStreamReader(input, Charsets.UTF_8)).use { reader ->
-                        val out = StringBuilder()
-                        val buf = CharArray(4096)
-                        while (true) {
-                            val n = reader.read(buf)
-                            if (n < 0) break
-                            out.append(buf, 0, n)
-                        }
-                        out.toString()
-                    }
-                }.orEmpty()
-
-                if (text.isBlank()) {
-                    error = "Empty response (HTTP $code)"
-                } else {
-                    result = try {
-                        JSONObject(text)
-                    } catch (e: Exception) {
-                        // The server answered with HTML (a 404/500 page, a proxy
-                        // error page, ...) instead of JSON. Never surface the raw
-                        // body — the user would only see "<!DOCTYPE ...".
-                        error = when {
-                            code == 404 -> "Web endpoint not found (HTTP 404) — check the deploy"
-                            code >= 500 -> "Server error (HTTP $code)"
-                            else -> "Bad server response (HTTP $code)"
-                        }
-                        null
-                    }
-                }
-
-                if (result != null && !result.optBoolean("ok", false)) {
-                    error = result.optString("error", "Request failed (HTTP $code)")
-                    // A dead session should send the user back to the login screen.
-                    if (code == 401 || error == "Session expired") {
-                        BotSession.clear()
-                    }
-                }
-            } catch (t: Throwable) {
-                error = t.message ?: t.javaClass.simpleName
+            for (i in endpoints.indices) {
+                val (json, err) = roundTrip(endpoints[i], body)
+                result = json
+                error = err
+                if (json != null) break
+                // Only transport problems are worth retrying on the fallback.
+                if (!isTransportError(err) || i == endpoints.lastIndex) break
             }
-            // Keep the socket in the HTTP keep-alive pool instead of calling
-            // disconnect(), so the next action reuses the connection and skips
-            // a fresh TCP/TLS handshake.
 
-            val body = result
-            val message = error
-            main.post { cb.onResult(body, message) }
+            if (result != null && !result.optBoolean("ok", false)) {
+                error = result.optString("error", "Request failed")
+                // A dead session should send the user back to the login screen.
+                if (error == "Session expired") BotSession.clear()
+            }
+
+            val finalBody = result
+            val finalError = error
+            main.post { cb.onResult(finalBody, finalError) }
         }
+    }
+
+    /**
+     * One HTTP round-trip. The connection is intentionally left open (no
+     * `disconnect()`) so HttpURLConnection returns it to the keep-alive pool and
+     * the next action reuses the TCP/TLS connection instead of paying a fresh
+     * handshake.
+     */
+    private fun roundTrip(url: String, body: String): Pair<JSONObject?, String?> {
+        return try {
+            val conn = (URL(url).openConnection() as HttpURLConnection).apply {
+                requestMethod = "POST"
+                connectTimeout = 8_000
+                readTimeout = 15_000
+                doOutput = true
+                useCaches = false
+                setRequestProperty("Content-Type", "application/json; charset=utf-8")
+                setRequestProperty("Accept", "application/json")
+                setRequestProperty("Connection", "keep-alive")
+                setRequestProperty("X-TelePulse-App", PortalConfig.APP_TAG)
+                setRequestProperty("X-App-Version-Code", PortalConfig.VERSION_CODE.toString())
+                setRequestProperty("X-App-Version-Name", PortalConfig.VERSION_NAME)
+            }
+
+            OutputStreamWriter(conn.outputStream, Charsets.UTF_8).use { it.write(body) }
+
+            val code = conn.responseCode
+            val stream = if (code in 200..299) conn.inputStream else conn.errorStream
+            val text = stream?.let { input ->
+                BufferedReader(InputStreamReader(input, Charsets.UTF_8)).use { reader ->
+                    val out = StringBuilder()
+                    val buf = CharArray(4096)
+                    while (true) {
+                        val n = reader.read(buf)
+                        if (n < 0) break
+                        out.append(buf, 0, n)
+                    }
+                    out.toString()
+                }
+            }.orEmpty()
+
+            if (text.isBlank()) {
+                Pair(null, "Empty response (HTTP $code)")
+            } else {
+                val json = try {
+                    JSONObject(text)
+                } catch (_: Exception) {
+                    null
+                }
+                if (json != null) {
+                    Pair(json, null)
+                } else {
+                    val msg = when {
+                        code == 404 -> "Web endpoint not found (HTTP 404) — check the deploy"
+                        code >= 500 -> "Server error (HTTP $code)"
+                        else -> "Bad server response (HTTP $code)"
+                    }
+                    Pair(null, msg)
+                }
+            }
+        } catch (t: Throwable) {
+            Pair(null, t.message ?: t.javaClass.simpleName)
+        }
+    }
+
+    /** True when [message] describes a hop that failed before a real answer. */
+    private fun isTransportError(message: String?): Boolean {
+        val e = message?.lowercase().orEmpty()
+        return e.contains("timeout") || e.contains("timed out") ||
+            e.contains("unable to resolve") || e.contains("connect") ||
+            e.contains("network") || e.contains("socket") ||
+            e.contains("empty response") || e.contains("bad server response") ||
+            e.contains("broken pipe") || e.contains("reset") ||
+            e.contains("refused") || e.contains("unreachable")
     }
 }

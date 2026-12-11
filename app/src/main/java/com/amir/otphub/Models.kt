@@ -291,6 +291,68 @@ data class LeaderRow(
     }
 }
 
+/** One "reach [target] OTP → earn [reward]" leaderboard tier. */
+data class RewardTier(
+    val target: Int = 0,
+    val reward: Double = 0.0,
+)
+
+/** Reward plan for one window (daily/weekly) as configured in the bot admin. */
+data class RewardPlan(
+    val on: Boolean = false,
+    val tiers: List<RewardTier> = emptyList(),
+    val totalRanks: Int = 0,
+) {
+    /** Sum of every tier [count] has already completed. */
+    fun unlocked(count: Int): Double =
+        tiers.filter { count >= it.target }.sumOf { it.reward }
+
+    /** First tier still out of reach, if any. */
+    fun next(count: Int): RewardTier? = tiers.firstOrNull { count < it.target }
+}
+
+data class LeaderRewards(
+    val currency: String = "USDT",
+    val symbol: String = "$",
+    val daily: RewardPlan = RewardPlan(),
+    val weekly: RewardPlan = RewardPlan(),
+) {
+    fun plan(mode: String): RewardPlan? = when (mode) {
+        "today" -> daily.takeIf { it.on && it.tiers.isNotEmpty() }
+        "weekly" -> weekly.takeIf { it.on && it.tiers.isNotEmpty() }
+        else -> null
+    }
+
+    companion object {
+        fun parse(o: JSONObject?): LeaderRewards {
+            if (o == null) return LeaderRewards()
+            fun plan(raw: JSONObject?): RewardPlan {
+                if (raw == null) return RewardPlan()
+                val tiers = mutableListOf<RewardTier>()
+                raw.optJSONArray("tiers")?.let { arr ->
+                    for (i in 0 until arr.length()) {
+                        val t = arr.optJSONObject(i) ?: continue
+                        val target = t.optInt("target", 0)
+                        val reward = t.optDouble("reward", 0.0)
+                        if (target > 0 && reward > 0.0) tiers.add(RewardTier(target, reward))
+                    }
+                }
+                return RewardPlan(
+                    on = raw.optBoolean("on", false),
+                    tiers = tiers.sortedBy { it.target },
+                    totalRanks = raw.optInt("total_ranks", 0),
+                )
+            }
+            return LeaderRewards(
+                currency = o.optString("currency", "USDT"),
+                symbol = o.optString("symbol", "$"),
+                daily = plan(o.optJSONObject("daily")),
+                weekly = plan(o.optJSONObject("weekly")),
+            )
+        }
+    }
+}
+
 data class LeaderBoard(
     val mode: String = "today",
     val label: String = "",
@@ -300,6 +362,8 @@ data class LeaderBoard(
     val myRank: Int = 0,
     val myPhotoUrl: String = "",
     val title: String = "",
+    val rewards: LeaderRewards = LeaderRewards(),
+    val symbol: String = "$",
 ) {
     companion object {
         fun parse(o: JSONObject?): LeaderBoard {
@@ -320,6 +384,8 @@ data class LeaderBoard(
                 myRank = me.optInt("rank", 0),
                 myPhotoUrl = me.optString("photo_url", me.optString("avatar", "")),
                 title = o.optString("title", ""),
+                rewards = LeaderRewards.parse(o.optJSONObject("rewards")),
+                symbol = o.optString("symbol", "$"),
             )
         }
     }

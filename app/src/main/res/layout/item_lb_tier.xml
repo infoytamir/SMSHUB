@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:layout_marginEnd="8dp"
+    android:background="@drawable/bg_tier_todo"
+    android:gravity="center"
+    android:minWidth="86dp"
+    android:orientation="vertical"
+    android:paddingHorizontal="12dp"
+    android:paddingVertical="9dp">
+
+    <TextView
+        android:id="@+id/item_tier_target"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="500 OTP"
+        android:textColor="@color/tp_text"
+        android:textSize="12sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/item_tier_reward"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="2dp"
+        android:text="$1.00"
+        android:textColor="#FFCD5F"
+        android:textSize="12sp"
+        android:textStyle="bold" />
+</LinearLayout>
