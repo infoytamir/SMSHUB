@@ -430,7 +430,7 @@ class MainActivity : AppCompatActivity(), ShellHost {
         applyBrand()
     }
 
-    /** Bot name in the top bar, with the signed-in user's own photo beside it. */
+    /** Bot name + the bot's own Telegram photo in the top bar. */
     private fun applyBrand() {
         val name = when {
             config.botName.isNotBlank() -> config.botName
@@ -439,15 +439,15 @@ class MainActivity : AppCompatActivity(), ShellHost {
         }
         brandName.text = name
 
-        val proxy = Ui.avatarProxy(user.id, user.username)
-        val primary = proxy.ifBlank { user.photoUrl }
-        val second = user.photoUrl.takeIf { proxy.isNotBlank() && it.isNotBlank() }
+        // Server proxy keeps the bot token secret; `fresh=1` bypasses the
+        // proxy's file cache so a logo changed in BotFather shows up quickly.
+        val botLogo = PortalConfig.PORTAL_URL.trimEnd('/') + PortalConfig.AVATAR_PATH +
+            "?bot=1&fresh=1&v=" + Images.cacheStamp()
         Images.loadCircle(
-            primary,
+            botLogo,
             brandAvatar,
-            R.drawable.ic_avatar,
-            second,
-            user.displayName.ifBlank { name }
+            R.drawable.smshub_emblem,
+            config.botPhoto.takeIf { it.isNotBlank() }
         )
     }
 
@@ -546,7 +546,16 @@ class MainActivity : AppCompatActivity(), ShellHost {
             stateData.optJSONObject("user")?.let { snap.put("user", it) }
             stateData.optJSONObject("config")?.let { snap.put("config", it) }
             stateData.optJSONArray("active")?.let { snap.put("active", it) }
-            stateData.optJSONArray("events")?.let { snap.put("events", it) }
+            stateData.optJSONArray("events")?.let { arr ->
+                val cutoff = System.currentTimeMillis() / 1000.0 - 86_400.0
+                val keep = org.json.JSONArray()
+                for (i in 0 until arr.length()) {
+                    val ev = arr.optJSONObject(i) ?: continue
+                    val ts = ev.optDouble("ts", 0.0)
+                    if (ts <= 0.0 || ts >= cutoff) keep.put(ev)
+                }
+                snap.put("events", keep)
+            }
             File(filesDir, STATE_CACHE).writeText(snap.toString())
         } catch (_: Throwable) {
             // A failed cache write must never break the live UI.
