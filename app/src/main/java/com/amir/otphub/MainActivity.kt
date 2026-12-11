@@ -190,6 +190,7 @@ class MainActivity : AppCompatActivity(), ShellHost {
 
         applyTheme(appTheme)
         setConnected(false)
+        restoreCachedCatalog()
         restoreCachedState()
         selectTab(TAB_NUMBER)
         if (!hasCachedState) showSkeleton()
@@ -531,6 +532,11 @@ class MainActivity : AppCompatActivity(), ShellHost {
         stateData.optJSONArray("services")?.let { arr ->
             services = arr.objects().map { Service.parse(it) }
             reconcileSelection()
+            try {
+                File(filesDir, CATALOG_CACHE).writeText(arr.toString())
+            } catch (_: Throwable) {
+                // Caching is an optimisation only.
+            }
         }
         stateData.optJSONObject("user")?.let { user = User.parse(it) }
         stateData.optJSONObject("config")?.let { config = AppConfig.parse(it) }
@@ -568,6 +574,25 @@ class MainActivity : AppCompatActivity(), ShellHost {
             File(filesDir, STATE_CACHE).writeText(snap.toString())
         } catch (_: Throwable) {
             // A failed cache write must never break the live UI.
+        }
+    }
+
+    /**
+     * Restores the last service catalog from disk. Without this a cold start
+     * would ask for the catalog again right after `state` (the bridge omits it
+     * when `cat_v` already matches), adding a second sequential round-trip to
+     * the first screen — the exact delay this release removes.
+     */
+    private fun restoreCachedCatalog() {
+        try {
+            val file = File(filesDir, CATALOG_CACHE)
+            if (!file.exists()) return
+            val arr = org.json.JSONArray(file.readText())
+            if (arr.length() == 0) return
+            services = arr.objects().map { Service.parse(it) }
+            reconcileSelection()
+        } catch (_: Throwable) {
+            // Corrupt/old catalog: the next `state` reply replaces it.
         }
     }
 
@@ -1127,5 +1152,6 @@ class MainActivity : AppCompatActivity(), ShellHost {
         const val TAB_LEADERBOARD = 3
         private const val TAB_SETTINGS = 4
         private const val STATE_CACHE = "state_cache.json"
+        private const val CATALOG_CACHE = "catalog_cache.json"
     }
 }
