@@ -96,6 +96,18 @@ object CountryCodes {
     }
 
     /**
+     * One place that decides how a number is shown: a leading "+" when country
+     * codes are kept, or the dial code stripped when "Remove CC" is on.
+     */
+    fun format(number: String, iso: String, removeCc: Boolean): String {
+        val raw = number.trim()
+        if (removeCc) return strip(raw, iso)
+        if (raw.startsWith("+")) return raw
+        val digits = raw.filter { it.isDigit() }
+        return if (digits.isEmpty()) raw else "+$digits"
+    }
+
+    /**
      * Longest dial code that prefixes [number] — used when the country is
      * unknown so a "+<cc>" number still gets stripped sensibly.
      */

@@ -310,10 +310,8 @@ class GetNumberScreen(private val shell: ShellHost) {
         }.maxByOrNull { it.ts }
     }
 
-    private fun displayNumber(n: ActiveNumber): String {
-        if (!removeCc) return n.number
-        return CountryCodes.strip(n.number, n.countryCode)
-    }
+    private fun displayNumber(n: ActiveNumber): String =
+        CountryCodes.format(n.number, n.countryCode, removeCc)
 
     private fun renderNumbers(list: List<ActiveNumber>) {
         numbersBox.removeAllViews()
@@ -351,7 +349,7 @@ class GetNumberScreen(private val shell: ShellHost) {
                 n.flag.ifBlank { CountryCodes.flag(n.countryCode) }
             item.findViewById<TextView>(R.id.item_num_number).text = displayNumber(n)
 
-            val copied = if (removeCc) displayNumber(n) else n.number
+            val copied = displayNumber(n)
             item.findViewById<View>(R.id.item_num_copy).setOnClickListener {
                 Ui.copy(ctx(), copied, "Number")
             }

@@ -1,12 +1,16 @@
 package com.amir.otphub.screens
 
 import android.annotation.SuppressLint
+import android.content.res.ColorStateList
+import android.graphics.Color
+import android.graphics.Typeface
 import android.text.Editable
 import android.text.TextWatcher
 import android.view.Gravity
 import android.view.View
 import android.widget.EditText
 import android.widget.FrameLayout
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import com.amir.otphub.CountryCodes
@@ -16,10 +20,15 @@ import com.amir.otphub.Pulse
 import com.amir.otphub.R
 import com.amir.otphub.ShellHost
 import com.amir.otphub.Ui
+import java.util.Locale
 
 /**
  * "History" screen: the last 24 hours of incoming OTPs across the user's
  * numbers, with a free-text filter, a "Remove CC" toggle and a CSV export.
+ *
+ * Each row mirrors the Get Number rows: service icon + flag + number on the
+ * first line with the reward and age on the right, then the received code as
+ * a tappable green pill underneath.
  */
 class HistoryScreen(private val shell: ShellHost) {
 
@@ -78,15 +87,34 @@ class HistoryScreen(private val shell: ShellHost) {
         val fresh = all.filter { it.ts > 0.0 && now - it.ts <= 60 }
         newCount.text = "${fresh.size}"
         dayCount.text = "${within24.size}"
-        newValue.text = moneyLine()
-        dayValue.text = moneyLine()
+        newValue.text = moneyLine(fresh)
+        dayValue.text = moneyLine(within24)
         render()
     }
 
     @SuppressLint("SetTextI18n")
-    private fun moneyLine(): String {
+    private fun moneyLine(events: List<OtpEvent>): String {
         val symbol = shell.symbol().ifBlank { "$" }
-        return "+$symbol" + String.format(java.util.Locale.US, "%.3f", 0.0)
+        val total = events.sumOf { rateFor(it) }
+        return "+$symbol" + String.format(Locale.US, "%.3f", total)
+    }
+
+    /**
+     * Per-OTP price shown in the history. The bridge's event stream doesn't
+     * carry a reward, so the current catalog price for that service/country is
+     * used; unknown pairs simply show no amount.
+     */
+    private fun rateFor(e: OtpEvent): Double {
+        val services = shell.services()
+        val service = services.firstOrNull {
+            it.key.equals(e.service, true) || it.name.equals(e.service, true)
+        }
+        val country = service?.countries
+            ?.firstOrNull { it.code.equals(e.countryCode, true) }
+            ?: services.asSequence()
+                .flatMap { it.countries.asSequence() }
+                .firstOrNull { it.code.equals(e.countryCode, true) }
+        return country?.price ?: 0.0
     }
 
     private fun paintCcToggle() {
@@ -112,31 +140,71 @@ class HistoryScreen(private val shell: ShellHost) {
 
         for (e in all) {
             val item = Ui.inflate(view.context, R.layout.item_history, list)
+            val ctx = view.context
 
-            item.findViewById<TextView>(R.id.item_hist_service).text =
-                (if (e.flag.isNotBlank()) e.flag + " " else "") + e.service.ifBlank { "SMS" }
-            item.findViewById<TextView>(R.id.item_hist_number).text = displayNumber(e)
-            item.findViewById<TextView>(R.id.item_hist_code).text = e.otp.ifBlank { "—" }
-            item.findViewById<TextView>(R.id.item_hist_country).text = e.country.ifBlank { "" }
+            // Service icon: brand glyph on a white tile, else a coloured letter.
+            val icon = item.findViewById<ImageView>(R.id.item_hist_icon)
+            val badge = item.findViewById<TextView>(R.id.item_hist_badge)
+            val brand = Ui.brandIcon(e.service, e.service)
+            if (brand != null) {
+                icon.visibility = View.VISIBLE
+                badge.visibility = View.GONE
+                icon.setImageResource(brand)
+            } else {
+                icon.visibility = View.GONE
+                badge.visibility = View.VISIBLE
+                badge.text = e.service.trim().take(1).uppercase().ifBlank { "S" }
+                badge.backgroundTintList = ColorStateList.valueOf(
+                    Ui.color(Ui.colorString(e.service, "#2FBE7E"), Color.GREEN)
+                )
+                badge.setTextColor(Color.parseColor("#101418"))
+            }
+
+            item.findViewById<TextView>(R.id.item_hist_flag).text =
+                e.flag.ifBlank { CountryCodes.flag(e.countryCode) }
+
+            val number = displayNumber(e)
+            item.findViewById<TextView>(R.id.item_hist_number).text = number
             item.findViewById<TextView>(R.id.item_hist_age).text = Ui.ageShort(e.ts)
-            item.findViewById<TextView>(R.id.item_hist_rate).text = ""
 
-            val num = displayNumber(e)
-            val code = e.otp
+            val rateView = item.findViewById<TextView>(R.id.item_hist_rate)
+            val rate = rateFor(e)
+            if (rate > 0.0) {
+                rateView.visibility = View.VISIBLE
+                rateView.text = "+" + Ui.money(shell.symbol(), rate, 3).trim()
+            } else {
+                rateView.visibility = View.GONE
+            }
+
+            val code = item.findViewById<TextView>(R.id.item_hist_code)
+            if (e.otp.isBlank()) {
+                code.visibility = View.GONE
+            } else {
+                code.visibility = View.VISIBLE
+                code.text = e.otp
+                code.typeface = Typeface.MONOSPACE
+                // Green copy glyph inside the pill, like the Get Number rows.
+                val glyph = ctx.getDrawable(R.drawable.ic_copy)?.mutate()
+                glyph?.setTint(Ui.color("#4CC38A", Color.GREEN))
+                val glyphSize = Ui.dp(ctx, 13)
+                glyph?.setBounds(0, 0, glyphSize, glyphSize)
+                code.setCompoundDrawablesRelative(null, null, glyph, null)
+                code.compoundDrawablePadding = Ui.dp(ctx, 5)
+                code.contentDescription = "${e.otp} — tap to copy"
+                code.setOnClickListener { Ui.copyCode(ctx, e.otp) }
+            }
+
             item.findViewById<View>(R.id.item_hist_copy_num).setOnClickListener {
-                Ui.copy(view.context, num, "Number")
+                Ui.copy(ctx, number, "Number")
             }
-            item.setOnClickListener { Ui.copy(view.context, num, "Number") }
-            item.findViewById<View>(R.id.item_hist_copy_code).setOnClickListener {
-                Ui.copy(view.context, code, "OTP")
-            }
+            item.setOnClickListener { Ui.copy(ctx, number, "Number") }
             list.addView(item)
         }
     }
 
-    /** Number with the international dial code removed when the toggle is on. */
+    /** Number as shown in the list, honouring the "Remove CC" toggle. */
     private fun displayNumber(e: OtpEvent): String =
-        if (removeCc) CountryCodes.strip(e.number, e.countryCode) else e.number
+        CountryCodes.format(e.number, e.countryCode, removeCc)
 
     private fun matches(e: OtpEvent): Boolean {
         if (query.isBlank()) return true

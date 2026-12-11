@@ -819,10 +819,12 @@ class MainActivity : AppCompatActivity(), ShellHost {
             rows.append("number,service,country,code,message,time\n")
             val fmt = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US)
             val nowSec = System.currentTimeMillis() / 1000.0
+            val removeCc = getSharedPreferences(PortalConfig.PREFS, Context.MODE_PRIVATE)
+                .getBoolean("history_remove_cc", false)
             for (e in events) {
                 // Only the rolling 24h window is saved, matching the History UI.
                 if (e.ts <= 0.0 || nowSec - e.ts > 86_400) continue
-                rows.append(csv(e.number)).append(',')
+                rows.append(csv(CountryCodes.format(e.number, e.countryCode, removeCc))).append(',')
                     .append(csv(e.service)).append(',')
                     .append(csv(e.country)).append(',')
                     .append(csv(e.otp)).append(',')
