@@ -3,8 +3,8 @@ package com.amir.otphub.screens
 import android.view.View
 import android.widget.ImageView
 import android.widget.TextView
-import com.amir.otphub.BuildConfig
 import com.amir.otphub.Images
+import com.amir.otphub.PortalConfig
 import com.amir.otphub.R
 import com.amir.otphub.ShellHost
 import com.amir.otphub.Ui
@@ -32,7 +32,7 @@ class SettingsScreen(private val shell: ShellHost) {
         }
         view.findViewById<View>(R.id.set_signout).setOnClickListener { shell.signOut() }
         view.findViewById<TextView>(R.id.set_version).text =
-            "${shell.context().getString(R.string.app_name)} ${BuildConfig.VERSION_NAME}"
+            "${shell.context().getString(R.string.app_name)} ${PortalConfig.VERSION_NAME}"
     }
 
     fun refresh() {
