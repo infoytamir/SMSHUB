@@ -66,7 +66,11 @@ class MainActivity : AppCompatActivity(), ShellHost {
     private lateinit var skeletonOverlay: View
     private var skeletonRunning = false
     private lateinit var connDot: View
+    private lateinit var connHalo: View
     private lateinit var connText: TextView
+
+    /** True while the "Live" pulse animation is running. */
+    private var livePulseOn = false
     private lateinit var brandName: TextView
     private lateinit var brandAvatar: ImageView
 
@@ -146,6 +150,7 @@ class MainActivity : AppCompatActivity(), ShellHost {
         content = findViewById(R.id.screen_host)
         skeletonOverlay = findViewById(R.id.skeleton_overlay)
         connDot = findViewById(R.id.conn_dot)
+        connHalo = findViewById(R.id.conn_halo)
         connText = findViewById(R.id.conn_text)
         brandName = findViewById(R.id.brand_name)
         brandAvatar = findViewById(R.id.brand_avatar)
@@ -1078,6 +1083,35 @@ class MainActivity : AppCompatActivity(), ShellHost {
         connDot.setBackgroundResource(if (on) R.drawable.bg_dot_live else R.drawable.bg_dot_off)
         connText.text = getString(if (on) R.string.conn_live else R.string.conn_offline)
         connText.setTextColor(Color.parseColor(if (on) "#4CC38A" else "#A6988D"))
+
+        // Animated "Live" badge: a breathing dot, a soft radar halo behind it
+        // and a gently pulsing label. Restarted only on a real state change so
+        // the 30s poll never makes the badge flicker.
+        if (on) {
+            if (!livePulseOn) {
+                livePulseOn = true
+                startLivePulse()
+            }
+        } else if (livePulseOn || connHalo.visibility == View.VISIBLE) {
+            livePulseOn = false
+            stopLivePulse()
+        }
+    }
+
+    /** Starts the breathing dot, halo and label of the "Live" badge. */
+    private fun startLivePulse() {
+        connHalo.visibility = View.VISIBLE
+        Pulse.halo(connHalo)
+        Pulse.breathe(connDot, minAlpha = 0.62f, period = 1000L)
+        Pulse.breathe(connText, minAlpha = 0.72f, period = 1400L)
+    }
+
+    /** Cancels the badge animators; [livePulseOn] keeps the connection state. */
+    private fun stopLivePulse() {
+        Pulse.stop(connDot)
+        Pulse.stop(connText)
+        Pulse.stop(connHalo)
+        connHalo.visibility = View.INVISIBLE
     }
 
     // ---------------------------------------------------------------------
@@ -1112,11 +1146,14 @@ class MainActivity : AppCompatActivity(), ShellHost {
             pollHandler.removeCallbacks(pollTask)
             pollHandler.postDelayed(pollTask, 30_000L)
         }
+        // Animators are cancelled in onPause to save battery; resume them.
+        if (livePulseOn) startLivePulse()
     }
 
     override fun onPause() {
         super.onPause()
         pollHandler.removeCallbacks(pollTask)
+        stopLivePulse()
     }
 
     private fun swapLauncherAlias(light: Boolean) {

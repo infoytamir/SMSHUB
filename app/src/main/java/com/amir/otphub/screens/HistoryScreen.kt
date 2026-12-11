@@ -12,6 +12,7 @@ import android.widget.TextView
 import com.amir.otphub.CountryCodes
 import com.amir.otphub.OtpEvent
 import com.amir.otphub.PortalConfig
+import com.amir.otphub.Pulse
 import com.amir.otphub.R
 import com.amir.otphub.ShellHost
 import com.amir.otphub.Ui
@@ -51,7 +52,16 @@ class HistoryScreen(private val shell: ShellHost) {
         })
         view.findViewById<View>(R.id.hs_excel).setOnClickListener { shell.exportHistoryCsv() }
         view.findViewById<View>(R.id.hs_refresh).setOnClickListener { shell.refreshAll() }
-        view.findViewById<View>(R.id.hs_live).setOnClickListener { shell.refreshAll() }
+        val livePill = view.findViewById<View>(R.id.hs_live)
+        // The LIVE pill breathes so the rolling feed never looks frozen.
+        Pulse.breathe(livePill, minAlpha = 0.58f, period = 1400L)
+        livePill.setOnClickListener {
+            livePill.animate().scaleX(0.93f).scaleY(0.93f).setDuration(90L)
+                .withEndAction {
+                    livePill.animate().scaleX(1f).scaleY(1f).setDuration(140L).start()
+                }.start()
+            shell.refreshAll()
+        }
         view.findViewById<View>(R.id.hs_cc).setOnClickListener {
             removeCc = !removeCc
             prefs.edit().putBoolean(KEY_REMOVE_CC, removeCc).apply()

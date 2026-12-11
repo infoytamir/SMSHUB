@@ -88,11 +88,25 @@
                     android:gravity="center_vertical"
                     android:orientation="horizontal">
 
-                    <View
-                        android:id="@+id/conn_dot"
-                        android:layout_width="8dp"
-                        android:layout_height="8dp"
-                        android:background="@drawable/bg_dot_live" />
+                    <FrameLayout
+                        android:layout_width="16dp"
+                        android:layout_height="16dp">
+
+                        <View
+                            android:id="@+id/conn_halo"
+                            android:layout_width="16dp"
+                            android:layout_height="16dp"
+                            android:layout_gravity="center"
+                            android:background="@drawable/bg_dot_halo"
+                            android:visibility="invisible" />
+
+                        <View
+                            android:id="@+id/conn_dot"
+                            android:layout_width="8dp"
+                            android:layout_height="8dp"
+                            android:layout_gravity="center"
+                            android:background="@drawable/bg_dot_live" />
+                    </FrameLayout>
 
                     <TextView
                         android:id="@+id/conn_text"

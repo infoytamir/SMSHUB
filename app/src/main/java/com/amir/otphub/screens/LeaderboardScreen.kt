@@ -11,6 +11,7 @@ import android.widget.TextView
 import com.amir.otphub.LeaderBoard
 import com.amir.otphub.LeaderRow
 import com.amir.otphub.Images
+import com.amir.otphub.Pulse
 import com.amir.otphub.R
 import com.amir.otphub.RewardPlan
 import com.amir.otphub.ShellHost
@@ -66,7 +67,13 @@ class LeaderboardScreen(private val shell: ShellHost) {
         tabToday.setOnClickListener { setMode("today") }
         tabWeekly.setOnClickListener { setMode("weekly") }
         tabAllTime.setOnClickListener { setMode("alltime") }
-        view.findViewById<View>(R.id.lb_live).setOnClickListener {
+        val liveChip = view.findViewById<View>(R.id.lb_live)
+        Pulse.breathe(liveChip, minAlpha = 0.6f, period = 1500L)
+        liveChip.setOnClickListener {
+            liveChip.animate().scaleX(0.94f).scaleY(0.94f).setDuration(90L)
+                .withEndAction {
+                    liveChip.animate().scaleX(1f).scaleY(1f).setDuration(140L).start()
+                }.start()
             load(mode, force = true)
         }
     }
