@@ -120,9 +120,16 @@ class MainActivity : AppCompatActivity(), ShellHost {
     private val pollTask = object : Runnable {
         override fun run() {
             refreshState(silent = true)
-            pollHandler.postDelayed(this, 30_000L)
+            pollHandler.postDelayed(this, pollDelay())
         }
     }
+
+    /**
+     * 10s while a number is waiting for its code, 30s otherwise — an incoming
+     * OTP then lands in the "Wait" slot within seconds without hammering the
+     * bridge when nothing is allocated.
+     */
+    private fun pollDelay(): Long = if (active.isNotEmpty()) 10_000L else 30_000L
 
     private lateinit var offlineOverlay: View
 
@@ -1144,7 +1151,7 @@ class MainActivity : AppCompatActivity(), ShellHost {
                 refreshState(silent = true)
             }
             pollHandler.removeCallbacks(pollTask)
-            pollHandler.postDelayed(pollTask, 30_000L)
+            pollHandler.postDelayed(pollTask, pollDelay())
         }
         // Animators are cancelled in onPause to save battery; resume them.
         if (livePulseOn) startLivePulse()

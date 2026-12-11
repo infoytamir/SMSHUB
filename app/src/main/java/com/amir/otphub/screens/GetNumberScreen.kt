@@ -81,10 +81,12 @@ class GetNumberScreen(private val shell: ShellHost) {
         val status: TextView,
         val dot: View,
         val assignedAt: Double,
-        val expiresAt: Double
+        val expiresAt: Double,
+        val hasOtp: Boolean
     )
 
     private val rowTimers = mutableListOf<RowTimer>()
+    private val seenOtps = HashMap<String, String>()
     private val handler = Handler(Looper.getMainLooper())
 
     private val ticker = object : Runnable {
@@ -98,7 +100,7 @@ class GetNumberScreen(private val shell: ShellHost) {
                     val total = (r.expiresAt - r.assignedAt).coerceAtLeast(1.0)
                     r.time.text = Ui.clock(remain.toLong())
                     r.bar.progress = ((remain / total) * 100).toInt().coerceIn(0, 100)
-                    if (remain <= 0.0) {
+                    if (remain <= 0.0 && !r.hasOtp) {
                         r.status.text = ctx().getString(R.string.gn_expired)
                         r.status.setTextColor(Ui.color("#5C5D66", Color.GRAY))
                         r.dot.setBackgroundResource(R.drawable.bg_dot_off)
@@ -275,6 +277,8 @@ class GetNumberScreen(private val shell: ShellHost) {
     }
 
     /** Number as shown in the list: with or without its leading country code. */
+    private fun dp(value: Int): Int = Ui.dp(ctx(), value)
+
     private fun displayNumber(n: ActiveNumber): String {
         if (!removeCc) return n.number
         return CountryCodes.strip(n.number, n.countryCode)
@@ -325,20 +329,63 @@ class GetNumberScreen(private val shell: ShellHost) {
 
             val status = item.findViewById<TextView>(R.id.item_num_status)
             val dot = item.findViewById<View>(R.id.item_num_dot)
-            val hasOtp = hasOtpByNumber[n.number]?.isNotEmpty() == true
-            if (hasOtp) {
-                status.text = ctx().getString(R.string.gn_otp)
+            // Newest code wins: events may arrive in any order, and a number
+            // can receive several messages within its window.
+            val latestOtp = hasOtpByNumber[n.number]
+                ?.filter { it.otp.isNotBlank() }
+                ?.maxByOrNull { it.ts }
+            if (latestOtp != null) {
+                // The waiting label turns into the arriving code itself;
+                // tapping the chip copies that OTP (the row keeps copying the
+                // number, so both actions stay one tap away).
+                status.text = latestOtp.otp
                 status.setTextColor(Ui.color("#4CC38A", Color.GREEN))
+                status.setTextSize(
+                    if (latestOtp.otp.length > 8) 12f else 15f
+                )
+                status.letterSpacing = 0.08f
+                status.gravity = android.view.Gravity.CENTER
+                status.minHeight = dp(26)
+                status.setPadding(dp(10), dp(3), dp(10), dp(3))
+                status.setBackgroundResource(R.drawable.bg_otp_chip)
+                status.setOnClickListener {
+                    Ui.copy(ctx(), latestOtp.otp, "OTP")
+                }
+                status.contentDescription = "OTP ${latestOtp.otp} — tap to copy"
                 dot.setBackgroundResource(R.drawable.bg_dot_live)
+
+                // Pop the chip once per new code (the row is rebuilt on every
+                // poll, so the tag tells us whether this code is really new).
+                if (seenOtps[n.number] != latestOtp.otp) {
+                    seenOtps[n.number] = latestOtp.otp
+                    status.alpha = 0f
+                    status.scaleX = 0.82f
+                    status.scaleY = 0.82f
+                    status.animate().alpha(1f).scaleX(1f).scaleY(1f)
+                        .setDuration(220L).start()
+                }
             } else {
                 status.text = ctx().getString(R.string.gn_wait)
                 status.setTextColor(Ui.color("#E0A33C", Color.YELLOW))
+                status.setTextSize(11f)
+                status.letterSpacing = 0f
+                status.setPadding(0, 0, 0, 0)
+                status.minHeight = 0
+                status.background = null
+                status.setOnClickListener(null)
+                status.contentDescription = ctx().getString(R.string.gn_wait)
+                seenOtps.remove(n.number)
                 dot.setBackgroundResource(R.drawable.bg_dot_wait)
             }
 
             val timeView = item.findViewById<TextView>(R.id.item_num_time)
             val bar = item.findViewById<ProgressBar>(R.id.item_num_bar)
-            rowTimers.add(RowTimer(timeView, bar, status, dot, n.assignedAt, n.expiresAt))
+            rowTimers.add(
+                RowTimer(
+                    timeView, bar, status, dot, n.assignedAt, n.expiresAt,
+                    hasOtp = latestOtp != null
+                )
+            )
 
             numbersBox.addView(item)
         }
