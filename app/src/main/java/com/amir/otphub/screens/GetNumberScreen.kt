@@ -375,9 +375,17 @@ class GetNumberScreen(private val shell: ShellHost) {
                 status.letterSpacing = 0.08f
                 status.typeface = Typeface.MONOSPACE
                 status.gravity = Gravity.CENTER
-                status.minHeight = dp(26)
+                status.minHeight = dp(28)
                 status.setPadding(dp(10), dp(3), dp(10), dp(3))
+                // Small copy glyph inside the pill, exactly like the preview:
+                // tapping anywhere on the pill (icon included) copies the code.
+                val copyGlyph = ctx().getDrawable(R.drawable.ic_copy)?.mutate()
+                copyGlyph?.setTint(Ui.color("#4CC38A", Color.GREEN))
+                copyGlyph?.setBounds(0, 0, dp(13), dp(13))
+                status.setCompoundDrawablesRelative(null, null, copyGlyph, null)
+                status.compoundDrawablePadding = dp(5)
                 status.setBackgroundResource(R.drawable.bg_otp_chip)
+                dot.visibility = View.GONE
                 status.setOnClickListener {
                     // Only the digits go to the clipboard; the toast shows the
                     // bare code so nothing else has to be deleted after pasting.
@@ -404,7 +412,12 @@ class GetNumberScreen(private val shell: ShellHost) {
                 status.typeface = Typeface.DEFAULT_BOLD
                 status.setPadding(0, 0, 0, 0)
                 status.minHeight = 0
+                status.setCompoundDrawablesRelativeWithIntrinsicBounds(
+                    null, null, null, null
+                )
+                status.compoundDrawablePadding = 0
                 status.background = null
+                dot.visibility = View.VISIBLE
                 status.setOnClickListener(null)
                 status.contentDescription = ctx().getString(R.string.gn_wait)
                 seenOtps.remove(n.number)
