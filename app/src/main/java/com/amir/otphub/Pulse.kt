@@ -17,8 +17,6 @@ import android.view.animation.DecelerateInterpolator
  */
 object Pulse {
 
-    private const val TAG = "pulse_anim"
-
     /** Alpha breathing. Safe to call repeatedly: it replaces the old animator. */
     fun breathe(view: View, minAlpha: Float = 0.55f, period: Long = 1300L) {
         stop(view)
@@ -27,7 +25,7 @@ object Pulse {
         anim.repeatCount = ValueAnimator.INFINITE
         anim.repeatMode = ValueAnimator.REVERSE
         anim.interpolator = AccelerateDecelerateInterpolator()
-        view.setTag(TAG, anim)
+        view.setTag(R.id.pulse_anim, anim)
         anim.start()
     }
 
@@ -60,13 +58,13 @@ object Pulse {
             playTogether(growX, growY, fade)
             start()
         }
-        halo.setTag(TAG, set)
+        halo.setTag(R.id.pulse_anim, set)
     }
 
     /** Cancels the animator on [view] and restores its normal alpha/scale. */
     fun stop(view: View) {
-        (view.getTag(TAG) as? Animator)?.cancel()
-        view.setTag(TAG, null)
+        (view.getTag(R.id.pulse_anim) as? Animator)?.cancel()
+        view.setTag(R.id.pulse_anim, null)
         view.alpha = 1f
         view.scaleX = 1f
         view.scaleY = 1f
