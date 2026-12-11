@@ -51,6 +51,8 @@ class LeaderboardScreen(private val shell: ShellHost) {
     private val tabAllTime: TextView = view.findViewById(R.id.lb_tab_alltime)
 
     private var mode = "today"
+    /** Last board seen per window, so tab switches paint instantly. */
+    private val cache = HashMap<String, LeaderBoard>()
     private var loadAtMs = 0L
     private var closesInSec = -1L
     private var loadedMode = ""
@@ -79,36 +81,65 @@ class LeaderboardScreen(private val shell: ShellHost) {
     }
 
     fun refresh() {
-        // Render the shell's cached board. `state` now ships today's board in
-        // the same response, so opening the app never waits for a second call.
+        // `state` ships today's board in the same response, so opening the app
+        // never waits for a second call. Keep every window we have seen and
+        // only repaint the one currently selected.
         val board = shell.board()
-        // Don't paint another window's rows under this window's tab.
-        if (board.rows.isNotEmpty() && board.mode.isNotBlank() && board.mode != mode) return
-        render(board)
+        if (board.mode.isNotBlank()) cache[board.mode] = board
+        cache[mode]?.let { render(it) }
     }
 
     /** Called by the shell when a background leaderboard fetch completes. */
     fun onBoard(board: LeaderBoard) {
+        if (board.mode.isNotBlank()) cache[board.mode] = board
         if (board.mode == mode) render(board)
     }
 
     private fun setMode(m: String) {
+        if (mode == m) return
         mode = m
         podiumAnimated = false
+        lastSig = ""
         paintTabs()
+        // Show the last known rows for this window immediately; the refresh
+        // below only updates them when it arrives.
+        val cached = cache[m]
+        if (cached != null) render(cached) else showLoading()
         load(m, force = true)
     }
 
     private fun load(m: String, force: Boolean) {
-        if (!force && loadedMode == m && shell.board().rows.isNotEmpty()) return
+        if (!force && cache[m]?.rows?.isNotEmpty() == true) return
         loadedMode = m
+        if (cache[m] == null) showLoading()
         shell.loadLeaderboard(m) { board ->
             if (board != null) {
+                cache[board.mode] = board
                 loadAtMs = System.currentTimeMillis()
                 closesInSec = board.closesIn
-                render(board)
+                if (board.mode == mode) render(board)
+            } else if (m == mode && cache[m] == null) {
+                // Nothing cached and the slow request failed: say so and let
+                // the user retry instead of leaving the tab blank forever.
+                empty.text = "Couldn't load ${modeLabel(m)}. Tap to retry."
+                empty.visibility = View.VISIBLE
+                empty.setOnClickListener { load(m, force = true) }
             }
         }
+    }
+
+    private fun showLoading() {
+        list.removeAllViews()
+        podium.removeAllViews()
+        empty.text = "Loading ${modeLabel(mode)}\u2026"
+        empty.setOnClickListener(null)
+        empty.visibility = View.VISIBLE
+    }
+
+    private fun modeLabel(m: String): String = when (m) {
+        "weekly" -> "the weekly leaderboard"
+        "alltime" -> "the all-time leaderboard"
+        else -> "today's leaderboard"
     }
 
     private fun paintTabs() {
@@ -145,6 +176,8 @@ class LeaderboardScreen(private val shell: ShellHost) {
         renderRewards(board)
         renderList(board)
         renderStanding(board)
+        empty.setOnClickListener(null)
+        empty.setText(R.string.lb_empty)
         empty.visibility = if (board.rows.isEmpty()) View.VISIBLE else View.GONE
     }
 
@@ -350,12 +383,11 @@ class LeaderboardScreen(private val shell: ShellHost) {
 
     private fun rankNote(plan: RewardPlan, board: LeaderBoard): String {
         if (plan.totalRanks <= 0) return ""
-        val rank = if (board.myRank > 0) board.myRank else shell.board().myRank
+        val rank = board.myRank
         return if (rank > plan.totalRanks) " · reach top ${plan.totalRanks} to get paid" else ""
     }
 
-    private fun currentCount(board: LeaderBoard): Int =
-        if (board.myCount > 0) board.myCount else shell.board().myCount
+    private fun currentCount(board: LeaderBoard): Int = board.myCount
 
     // -----------------------------------------------------------------------
     // Ranked list
@@ -395,7 +427,7 @@ class LeaderboardScreen(private val shell: ShellHost) {
 
         // Append the user's own row when they are outside the fetched page.
         val mine = board.rows.firstOrNull { it.me }
-        val myRank = shell.board().myRank
+        val myRank = board.myRank
         if (mine == null && myRank > 0) {
             val item = Ui.inflate(view.context, R.layout.item_leader_rank, list)
             val photo = item.findViewById<ImageView>(R.id.item_lb_photo)
@@ -425,7 +457,7 @@ class LeaderboardScreen(private val shell: ShellHost) {
     private fun renderStanding(board: LeaderBoard) {
         val user = shell.user()
         meName.text = user.displayName
-        val rank = if (board.myRank > 0) board.myRank else shell.board().myRank
+        val rank = board.myRank
         val count = currentCount(board)
         meRank.text = if (rank > 0) "Rank #$rank" else "Unranked"
 

@@ -655,7 +655,9 @@ class MainActivity : AppCompatActivity(), ShellHost {
         BotApi.leaderboard(mode) { data, err ->
             if (data != null) {
                 board = LeaderBoard.parse(data)
-            } else if (err != null) {
+            } else if (err != null && !isTransient(err)) {
+                // A slow/failed hop is already shown inline by the board; only
+                // surface real errors so tab switches do not toast on timeouts.
                 Ui.toast(this, err)
             }
             cb(if (data != null) board else null)

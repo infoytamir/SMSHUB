@@ -45,8 +45,8 @@ object PortalConfig {
     /** Bot command the user sends to confirm a pairing code. */
     const val LOGIN_COMMAND = "login"
 
-    const val VERSION_CODE = 33
-    const val VERSION_NAME = "1.9.4"
+    const val VERSION_CODE = 34
+    const val VERSION_NAME = "1.9.5"
 
     /** SharedPreferences file + theme key. */
     const val PREFS = "smshub_prefs"

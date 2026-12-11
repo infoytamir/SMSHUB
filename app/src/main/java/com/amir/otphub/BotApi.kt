@@ -28,7 +28,10 @@ object BotApi {
     /** Base URL of the PHP endpoint (no trailing slash, no `/api.php`). */
     private val apiUrl: String = PortalConfig.PORTAL_URL.trimEnd('/') + PortalConfig.API_PATH
 
-    private val worker = Executors.newSingleThreadExecutor { r ->
+    // A small pool instead of one thread: a slow `state` reply used to block
+    // every leaderboard/live request behind it, so the whole app felt 10-20s
+    // slow even when only one call was actually slow.
+    private val worker = Executors.newFixedThreadPool(4) { r ->
         Thread(r, "bot-api").apply { isDaemon = true }
     }
     private val main = Handler(Looper.getMainLooper())
@@ -132,10 +135,40 @@ object BotApi {
     /** `refer` — the user's personal referral link. */
     fun refer(cb: Callback) = call("refer", JSONObject(), cb)
 
-    /** `leaderboard` — one page of the OTP leaderboard for [mode]. */
-    fun leaderboard(mode: String, cb: Callback) = call(
-        "leaderboard", JSONObject().put("mode", mode), cb
-    )
+    /** In-flight leaderboard requests, keyed by window. */
+    private val coalesced = HashMap<String, MutableList<Callback>>()
+
+    /**
+     * `leaderboard` — one window of the OTP leaderboard.
+     *
+     * Taps on the Today/Weekly/All-time tabs while a slow reply is still in
+     * flight are merged into that one request; every waiter gets the same
+     * answer instead of queueing several more queries behind it.
+     */
+    fun leaderboard(mode: String, cb: Callback) {
+        val token = BotSession.token()
+        if (token.isEmpty()) {
+            cb.onResult(null, "Not signed in")
+            return
+        }
+        val key = "leaderboard:$mode"
+        synchronized(coalesced) {
+            val waiters = coalesced[key]
+            if (waiters != null) {
+                waiters.add(cb)
+                return
+            }
+            coalesced[key] = mutableListOf(cb)
+        }
+        post(
+            JSONObject().put("action", "leaderboard").put("mode", mode).put("token", token),
+            token
+        ) { data, error ->
+            val waiters = synchronized(coalesced) { coalesced.remove(key) }
+                ?: return@post
+            for (waiter in waiters) waiter.onResult(data, error)
+        }
+    }
 
     /** `prefix` — stores the user's preferred number prefix. */
     fun setPrefix(prefix: String, cb: Callback) = call(
@@ -176,12 +209,20 @@ object BotApi {
                 result = json
                 error = err
                 if (json != null) break
-                // Only transport problems are worth retrying on the fallback.
-                if (!isTransportError(err) || i == endpoints.lastIndex) break
+                if (i == endpoints.lastIndex) break
+                // A read timeout means the backend itself is busy; both hops
+                // talk to the same bot, so failing over would only double the
+                // wait. Retry the other endpoint only for connection failures.
+                if (isReadTimeout(err)) break
+                if (!isTransportError(err)) break
             }
 
             if (result != null && !result.optBoolean("ok", false)) {
                 error = result.optString("error", "Request failed")
+                // Never hand an error body to callers as data: parsing
+                // {"ok":false,...} as a state/leaderboard reply used to wipe
+                // the current numbers/events and paint empty boards.
+                result = null
                 // A dead session should send the user back to the login screen.
                 if (error == "Session expired") BotSession.clear()
             }
@@ -202,7 +243,7 @@ object BotApi {
         return try {
             val conn = (URL(url).openConnection() as HttpURLConnection).apply {
                 requestMethod = "POST"
-                connectTimeout = 8_000
+                connectTimeout = 6_000
                 readTimeout = 15_000
                 doOutput = true
                 useCaches = false
@@ -253,6 +294,13 @@ object BotApi {
         } catch (t: Throwable) {
             Pair(null, t.message ?: t.javaClass.simpleName)
         }
+    }
+
+    /** A connected request that the backend did not answer in time. */
+    private fun isReadTimeout(message: String?): Boolean {
+        val e = message?.lowercase().orEmpty()
+        return (e.contains("read timed out") || e.contains("read timeout")) &&
+            !e.contains("connect")
     }
 
     /** True when [message] describes a hop that failed before a real answer. */
