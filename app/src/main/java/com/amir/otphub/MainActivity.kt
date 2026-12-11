@@ -97,9 +97,6 @@ class MainActivity : AppCompatActivity(), ShellHost {
     private var active = listOf<ActiveNumber>()
     private var events = listOf<OtpEvent>()
     private var board = LeaderBoard()
-    /** Bumped on every resume so the bot logo is re-fetched (it may have changed). */
-    private var brandStamp = 0L
-
     private var selectedService: Service? = null
     private var selectedCountry: Country? = null
 
@@ -410,12 +407,12 @@ class MainActivity : AppCompatActivity(), ShellHost {
         val proxy = Ui.avatarProxy(user.id, user.username)
         val primary = proxy.ifBlank { user.photoUrl }
         val second = user.photoUrl.takeIf { proxy.isNotBlank() && it.isNotBlank() }
-        Images.loadCircle(primary, drawerAvatar, 0, second)
+        Images.loadCircle(primary, drawerAvatar, 0, second, user.displayName)
 
         applyBrand()
     }
 
-    /** Shows the bot's own Telegram name + logo in the top bar. */
+    /** Bot name in the top bar, with the signed-in user's own photo beside it. */
     private fun applyBrand() {
         val name = when {
             config.botName.isNotBlank() -> config.botName
@@ -423,16 +420,16 @@ class MainActivity : AppCompatActivity(), ShellHost {
             else -> getString(R.string.app_name)
         }
         brandName.text = name
-        // Show the bot's own Telegram logo next to its name (server proxy keeps
-        // the token secret). `fresh=1` bypasses the proxy's file cache so a logo
-        // changed in BotFather/Telegram shows on the next app launch.
-        val botLogo = PortalConfig.PORTAL_URL.trimEnd('/') + PortalConfig.AVATAR_PATH +
-            "?bot=1&fresh=1&v=" + brandStamp
+
+        val proxy = Ui.avatarProxy(user.id, user.username)
+        val primary = proxy.ifBlank { user.photoUrl }
+        val second = user.photoUrl.takeIf { proxy.isNotBlank() && it.isNotBlank() }
         Images.loadCircle(
-            botLogo,
+            primary,
             brandAvatar,
-            R.drawable.smshub_emblem,
-            config.botPhoto.takeIf { it.isNotBlank() }
+            R.drawable.ic_avatar,
+            second,
+            user.displayName.ifBlank { name }
         )
     }
 
@@ -951,13 +948,9 @@ class MainActivity : AppCompatActivity(), ShellHost {
 
     override fun onResume() {
         super.onResume()
-        // Re-fetch the bot's logo whenever the app comes back to the foreground:
-        // owners often change it in Telegram/BotFather and expect the app to
-        // update without a reinstall.
-        if (::brandAvatar.isInitialized) {
-            brandStamp++
-            applyBrand()
-        }
+        // Re-apply the user's avatar whenever the app comes back to the
+        // foreground so a newly changed Telegram photo shows up.
+        if (::brandAvatar.isInitialized) applyBrand()
     }
 
     private fun swapLauncherAlias(light: Boolean) {

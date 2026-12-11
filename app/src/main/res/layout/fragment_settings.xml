@@ -20,11 +20,28 @@
             android:orientation="horizontal"
             android:padding="16dp">
 
-            <ImageView
+            <FrameLayout
                 android:layout_width="48dp"
-                android:layout_height="48dp"
-                android:contentDescription="@string/app_name"
-                android:src="@drawable/smshub_emblem" />
+                android:layout_height="48dp">
+
+                <TextView
+                    android:id="@+id/set_avatar_letter"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:background="@drawable/bg_avatar_circle"
+                    android:gravity="center"
+                    android:text="U"
+                    android:textColor="@color/tp_text"
+                    android:textSize="18sp"
+                    android:textStyle="bold" />
+
+                <ImageView
+                    android:id="@+id/set_avatar"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:contentDescription="@string/cd_profile"
+                    android:scaleType="centerCrop" />
+            </FrameLayout>
 
             <LinearLayout
                 android:layout_width="0dp"

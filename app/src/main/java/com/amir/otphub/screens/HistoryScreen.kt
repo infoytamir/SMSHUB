@@ -116,6 +116,7 @@ class HistoryScreen(private val shell: ShellHost) {
             item.findViewById<View>(R.id.item_hist_copy_num).setOnClickListener {
                 Ui.copy(view.context, num, "Number")
             }
+            item.setOnClickListener { Ui.copy(view.context, num, "Number") }
             item.findViewById<View>(R.id.item_hist_copy_code).setOnClickListener {
                 Ui.copy(view.context, code, "OTP")
             }

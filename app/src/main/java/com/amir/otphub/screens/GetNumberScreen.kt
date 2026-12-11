@@ -320,6 +320,8 @@ class GetNumberScreen(private val shell: ShellHost) {
             item.findViewById<View>(R.id.item_num_copy).setOnClickListener {
                 Ui.copy(ctx(), copied, "Number")
             }
+            // Tapping anywhere on the row copies the number too.
+            item.setOnClickListener { Ui.copy(ctx(), copied, "Number") }
 
             val status = item.findViewById<TextView>(R.id.item_num_status)
             val dot = item.findViewById<View>(R.id.item_num_dot)

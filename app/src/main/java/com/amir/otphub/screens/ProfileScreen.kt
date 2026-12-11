@@ -86,7 +86,7 @@ class ProfileScreen(private val shell: ShellHost) {
         val proxy = Ui.avatarProxy(user.id, user.username)
         val primary = proxy.ifBlank { user.photoUrl }
         val second = user.photoUrl.takeIf { proxy.isNotBlank() && it.isNotBlank() }
-        Images.loadCircle(primary, avatar, 0, second)
+        Images.loadCircle(primary, avatar, 0, second, user.displayName)
 
         balanceTv.text = Ui.money(shell.symbol(), user.balance)
         currencyTv.text = config.currency.ifBlank { "" }
