@@ -7,6 +7,7 @@ import android.content.res.ColorStateList
 import android.graphics.Color
 import android.os.Handler
 import android.os.Looper
+import android.graphics.Typeface
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
@@ -279,6 +280,35 @@ class GetNumberScreen(private val shell: ShellHost) {
     /** Number as shown in the list: with or without its leading country code. */
     private fun dp(value: Int): Int = Ui.dp(ctx(), value)
 
+    /** Digits of a phone number, so "+92 300..." and "92300..." match. */
+    private fun digitsOnly(value: String): String =
+        value.filter { it.isDigit() }
+
+    /**
+     * Finds the newest OTP for [number]. Active numbers and OTP events can be
+     * formatted differently (`+92300...` vs `92300...`), so the exact
+     * comparison is done on digits and a short country-code gap is tolerated.
+     */
+    private fun latestOtpFor(
+        events: List<OtpEvent>,
+        number: String,
+        assignedAt: Double
+    ): OtpEvent? {
+        val want = digitsOnly(number)
+        if (want.isEmpty()) return null
+        val candidates = events.filter {
+            it.otp.isNotBlank() && it.number.isNotBlank() &&
+                (assignedAt <= 0.0 || it.ts <= 0.0 || it.ts >= assignedAt - 2.0)
+        }
+        val exact = candidates.filter { digitsOnly(it.number) == want }
+        if (exact.isNotEmpty()) return exact.maxByOrNull { it.ts }
+        return candidates.filter {
+            val got = digitsOnly(it.number)
+            (got.endsWith(want) || want.endsWith(got)) &&
+                kotlin.math.abs(got.length - want.length) <= 4
+        }.maxByOrNull { it.ts }
+    }
+
     private fun displayNumber(n: ActiveNumber): String {
         if (!removeCc) return n.number
         return CountryCodes.strip(n.number, n.countryCode)
@@ -291,7 +321,7 @@ class GetNumberScreen(private val shell: ShellHost) {
         empty.visibility = if (list.isEmpty()) View.VISIBLE else View.GONE
         if (list.isEmpty()) return
 
-        val hasOtpByNumber = shell.events().groupBy { it.number }
+        val events = shell.events()
 
         for (n in list) {
             val item = Ui.inflate(ctx(), R.layout.item_number, numbersBox)
@@ -331,9 +361,7 @@ class GetNumberScreen(private val shell: ShellHost) {
             val dot = item.findViewById<View>(R.id.item_num_dot)
             // Newest code wins: events may arrive in any order, and a number
             // can receive several messages within its window.
-            val latestOtp = hasOtpByNumber[n.number]
-                ?.filter { it.otp.isNotBlank() }
-                ?.maxByOrNull { it.ts }
+            val latestOtp = latestOtpFor(events, n.number, n.assignedAt)
             if (latestOtp != null) {
                 // The waiting label turns into the arriving code itself;
                 // tapping the chip copies that OTP (the row keeps copying the
@@ -344,14 +372,17 @@ class GetNumberScreen(private val shell: ShellHost) {
                     if (latestOtp.otp.length > 8) 12f else 15f
                 )
                 status.letterSpacing = 0.08f
-                status.gravity = android.view.Gravity.CENTER
+                status.typeface = Typeface.MONOSPACE
+                status.gravity = Gravity.CENTER
                 status.minHeight = dp(26)
                 status.setPadding(dp(10), dp(3), dp(10), dp(3))
                 status.setBackgroundResource(R.drawable.bg_otp_chip)
                 status.setOnClickListener {
-                    Ui.copy(ctx(), latestOtp.otp, "OTP")
+                    // Only the digits go to the clipboard; the toast shows the
+                    // bare code so nothing else has to be deleted after pasting.
+                    Ui.copyCode(ctx(), latestOtp.otp)
                 }
-                status.contentDescription = "OTP ${latestOtp.otp} — tap to copy"
+                status.contentDescription = "${latestOtp.otp} — tap to copy"
                 dot.setBackgroundResource(R.drawable.bg_dot_live)
 
                 // Pop the chip once per new code (the row is rebuilt on every
@@ -369,6 +400,7 @@ class GetNumberScreen(private val shell: ShellHost) {
                 status.setTextColor(Ui.color("#E0A33C", Color.YELLOW))
                 status.setTextSize(11f)
                 status.letterSpacing = 0f
+                status.typeface = Typeface.DEFAULT_BOLD
                 status.setPadding(0, 0, 0, 0)
                 status.minHeight = 0
                 status.background = null

@@ -34,6 +34,15 @@ object Ui {
         toast(context, "$label: $text")
     }
 
+    /** Copies a bare code (OTP) and confirms with the digits only. */
+    fun copyCode(context: Context, code: String) {
+        val clean = code.filter { it.isDigit() }
+        if (clean.isBlank()) return
+        val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+        cm?.setPrimaryClip(ClipData.newPlainText("OTP", clean))
+        toast(context, clean)
+    }
+
     /** Opens an http(s) or tg:// URL in whichever app can handle it. */
     fun openUrl(context: Context, url: String) {
         if (url.isBlank()) return
