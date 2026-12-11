@@ -18,6 +18,8 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.Window
 import android.view.WindowManager
+import android.view.animation.DecelerateInterpolator
+import android.view.animation.OvershootInterpolator
 import android.widget.BaseAdapter
 import android.widget.Button
 import android.widget.EditText
@@ -58,6 +60,8 @@ class MainActivity : AppCompatActivity(), ShellHost {
 
     // ---- Shell chrome ---------------------------------------------------
     private lateinit var content: ViewGroup
+    private lateinit var skeletonOverlay: View
+    private var skeletonRunning = false
     private lateinit var connDot: View
     private lateinit var connText: TextView
     private lateinit var brandName: TextView
@@ -125,7 +129,8 @@ class MainActivity : AppCompatActivity(), ShellHost {
         setContentView(R.layout.activity_main)
         Notifications.ensureChannels(this)
 
-        content = findViewById(R.id.content)
+        content = findViewById(R.id.screen_host)
+        skeletonOverlay = findViewById(R.id.skeleton_overlay)
         connDot = findViewById(R.id.conn_dot)
         connText = findViewById(R.id.conn_text)
         brandName = findViewById(R.id.brand_name)
@@ -172,6 +177,7 @@ class MainActivity : AppCompatActivity(), ShellHost {
         applyTheme(appTheme)
         setConnected(false)
         selectTab(TAB_NUMBER)
+        showSkeleton()
         refreshAll()
     }
 
@@ -223,6 +229,7 @@ class MainActivity : AppCompatActivity(), ShellHost {
             else -> getNumber.view
         }
         content.addView(view)
+        animateScreenIn(view)
         paintNav()
         when (tab) {
             TAB_NUMBER -> getNumber.refresh()
@@ -230,6 +237,30 @@ class MainActivity : AppCompatActivity(), ShellHost {
             TAB_PAYMENT -> payment.refresh()
             TAB_LEADERBOARD -> leaderboard.refresh()
         }
+    }
+
+    /** New tabs fade and lift into place instead of snapping. */
+    private fun animateScreenIn(view: View) {
+        view.animate().cancel()
+        view.alpha = 0f
+        view.translationY = Ui.dp(this, 14).toFloat()
+        view.animate()
+            .alpha(1f).translationY(0f)
+            .setDuration(250)
+            .setInterpolator(DecelerateInterpolator(1.7f))
+            .start()
+    }
+
+    private fun showSkeleton() {
+        if (skeletonRunning || loadedOnce) return
+        skeletonRunning = true
+        Skeleton.start(skeletonOverlay as ViewGroup)
+    }
+
+    private fun hideSkeleton() {
+        if (!skeletonRunning) return
+        skeletonRunning = false
+        Skeleton.stop(skeletonOverlay as ViewGroup)
     }
 
     private fun paintNav() {
@@ -246,19 +277,31 @@ class MainActivity : AppCompatActivity(), ShellHost {
             val (icon, label) = pair.second
             icon.imageTintList = ColorStateList.valueOf(if (on) active else inactive)
             label.setTextColor(if (on) active else inactive)
-            navPills[id]?.visibility = if (on) View.VISIBLE else View.INVISIBLE
+            val pill = navPills[id]
+            pill?.visibility = if (on) View.VISIBLE else View.INVISIBLE
+            if (on && pill != null) {
+                pill.animate().cancel()
+                pill.scaleX = 0.55f
+                pill.scaleY = 0.55f
+                pill.animate().scaleX(1f).scaleY(1f)
+                    .setDuration(220)
+                    .setInterpolator(OvershootInterpolator(2.2f))
+                    .start()
+            }
         }
     }
 
     private fun showSettings() {
         content.removeAllViews()
         content.addView(settings.view)
+        animateScreenIn(settings.view)
         settings.refresh()
     }
 
     private fun showProfile() {
         content.removeAllViews()
         content.addView(profile.view)
+        animateScreenIn(profile.view)
         profile.refresh()
     }
 
@@ -398,6 +441,7 @@ class MainActivity : AppCompatActivity(), ShellHost {
     // ---------------------------------------------------------------------
 
     override fun refreshAll() {
+        if (!loadedOnce) showSkeleton()
         // `state` already carries user + config + active + events, so a single
         // round-trip replaces the old me->state pair (roughly twice as fast).
         // `cat_v` tells the bridge which catalog revision we already hold; when
@@ -431,6 +475,7 @@ class MainActivity : AppCompatActivity(), ShellHost {
                     Ui.toast(this, stateErr)
                 }
             }
+            hideSkeleton()
             notifyScreens()
             if (services.isEmpty()) loadCatalog()
             else loadBoard(board.mode)
