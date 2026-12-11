@@ -19,4 +19,5 @@
     <color name="tp_teal">#1E9FC4</color>
     <color name="tp_text">#F7F1EA</color>
     <color name="tp_muted">#A6988D</color>
+    <color name="launcher_bg">#04102B</color>
 </resources>

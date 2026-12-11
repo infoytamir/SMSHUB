@@ -315,6 +315,22 @@ class MainActivity : AppCompatActivity(), ShellHost {
         drawerPanel.animate().cancel()
         drawerPanel.translationX = -Ui.dp(this, 28).toFloat()
         drawerPanel.animate().translationX(0f).setDuration(190).start()
+
+        // Menu rows glide in just behind the panel for a softer entrance.
+        val rows = listOf(
+            R.id.drawer_profile, R.id.drawer_settings,
+            R.id.drawer_theme, R.id.drawer_bot, R.id.drawer_signout
+        )
+        rows.forEachIndexed { index, id ->
+            val row = findViewById<View>(id)
+            row.animate().cancel()
+            row.alpha = 0f
+            row.translationX = -Ui.dp(this, 16).toFloat()
+            row.animate().alpha(1f).translationX(0f)
+                .setStartDelay(70L + index * 38L)
+                .setDuration(210)
+                .start()
+        }
     }
 
     private fun closeDrawer() {
@@ -338,6 +354,8 @@ class MainActivity : AppCompatActivity(), ShellHost {
 
         val hasBalance = user.id > 0L
         drawerBalance.visibility = if (hasBalance) View.VISIBLE else View.GONE
+        findViewById<View>(R.id.drawer_balance_card).visibility =
+            if (hasBalance) View.VISIBLE else View.GONE
         if (hasBalance) {
             drawerBalance.text = Ui.money(symbol(), user.balance) +
                 "  ·  " + config.currency.ifBlank { "" }
@@ -621,16 +639,18 @@ class MainActivity : AppCompatActivity(), ShellHost {
     }
 
     override fun signOut() {
-        AlertDialog.Builder(this)
-            .setTitle("Sign out?")
-            .setMessage("You will need your app key from the bot to sign in again.")
-            .setNegativeButton("Cancel", null)
-            .setPositiveButton("Sign out") { _, _ ->
-                BotSession.clear()
-                startActivity(android.content.Intent(this, LoginActivity::class.java))
-                finish()
-            }
-            .show()
+        ConfirmDialog.show(
+            this,
+            title = "Sign out?",
+            message = "You will need your app key from the bot to sign in again.",
+            confirmLabel = "Sign out",
+            iconRes = R.drawable.ic_logout,
+            danger = true
+        ) {
+            BotSession.clear()
+            startActivity(android.content.Intent(this, LoginActivity::class.java))
+            finish()
+        }
     }
 
     // ---------------------------------------------------------------------

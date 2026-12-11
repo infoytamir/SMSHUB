@@ -1,6 +1,7 @@
 package com.amir.otphub.screens
 
-import android.app.AlertDialog
+import com.amir.otphub.ConfirmDialog
+
 import android.content.Context
 import android.content.res.ColorStateList
 import android.graphics.Color
@@ -404,12 +405,14 @@ class GetNumberScreen(private val shell: ShellHost) {
             shell.toast("Nothing to release")
             return
         }
-        AlertDialog.Builder(ctx())
-            .setTitle("Release ${list.size} number(s)?")
-            .setMessage("They return to stock and stop receiving OTPs.")
-            .setNegativeButton("Cancel", null)
-            .setPositiveButton("Release") { _, _ -> releaseAt(0) }
-            .show()
+        ConfirmDialog.show(
+            ctx(),
+            title = "Release ${list.size} number(s)?",
+            message = "They return to stock and stop receiving OTPs.",
+            confirmLabel = "Release",
+            iconRes = R.drawable.ic_logout,
+            danger = true
+        ) { releaseAt(0) }
     }
 
     private fun releaseAt(index: Int) {

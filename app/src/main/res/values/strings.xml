@@ -155,4 +155,10 @@
     <!-- Country selection modal -->
     <string name="cty_title">Select Country</string>
     <string name="cty_search">Search country or dial code (+880, +1…)</string>
+
+    <string name="cancel">Cancel</string>
+    <string name="drawer_menu_label">Menu</string>
+    <string name="drawer_session_label">Session</string>
+    <string name="drawer_balance_label">Balance</string>
+    <string name="drawer_footer">OTP HUB · Secure OTP Portal</string>
 </resources>

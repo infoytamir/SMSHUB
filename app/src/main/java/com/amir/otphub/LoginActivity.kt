@@ -12,6 +12,8 @@ import android.text.TextWatcher
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
+import android.view.animation.AccelerateDecelerateInterpolator
+import android.view.animation.DecelerateInterpolator
 import android.widget.EditText
 import android.widget.ImageView
 import android.widget.LinearLayout
@@ -113,6 +115,57 @@ class LoginActivity : AppCompatActivity() {
         updateSubmitState()
         renderVault()
         loadBotUsername()
+        playEntrance()
+    }
+
+    // -----------------------------------------------------------------------
+    // Entrance animation
+    // -----------------------------------------------------------------------
+
+    /** Fades the logo in, then staggers the cards upward into place. */
+    private fun playEntrance() {
+        val logo = findViewById<View>(R.id.login_logo)
+        val decel = DecelerateInterpolator(1.7f)
+
+        logo.alpha = 0f
+        logo.scaleX = 0.82f
+        logo.scaleY = 0.82f
+        logo.animate().alpha(1f).scaleX(1f).scaleY(1f)
+            .setDuration(620).setInterpolator(decel).start()
+        logo.postDelayed({ breathe(logo) }, 640)
+
+        val cards = listOf(
+            findViewById<View>(R.id.login_key_card),
+            findViewById<View>(R.id.login_steps_card),
+            findViewById<View>(R.id.login_vault_card),
+            findViewById<View>(R.id.login_footer)
+        )
+        val lift = dp(24).toFloat()
+        cards.forEachIndexed { index, card ->
+            card.alpha = 0f
+            card.translationY = lift
+            card.animate().alpha(1f).translationY(0f)
+                .setStartDelay(120L + index * 85L)
+                .setDuration(480)
+                .setInterpolator(decel)
+                .start()
+        }
+    }
+
+    /** Slow, subtle breathing on the logo while the screen is idle. */
+    private fun breathe(view: View) {
+        if (isFinishing || isDestroyed) return
+        view.animate().scaleX(1.035f).scaleY(1.035f)
+            .setDuration(1900)
+            .setInterpolator(AccelerateDecelerateInterpolator())
+            .withEndAction {
+                view.animate().scaleX(1f).scaleY(1f)
+                    .setDuration(1900)
+                    .setInterpolator(AccelerateDecelerateInterpolator())
+                    .withEndAction { breathe(view) }
+                    .start()
+            }
+            .start()
     }
 
     // -----------------------------------------------------------------------

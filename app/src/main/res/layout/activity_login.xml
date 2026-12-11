@@ -15,68 +15,28 @@
         android:paddingTop="40dp"
         android:paddingBottom="24dp">
 
-        <!-- Logo + wordmark -->
+        <!-- Logo -->
         <FrameLayout
-            android:layout_width="92dp"
-            android:layout_height="92dp"
+            android:id="@+id/login_logo"
+            android:layout_width="152dp"
+            android:layout_height="152dp"
             android:layout_gravity="center_horizontal"
-            android:background="@drawable/bg_login_logo_tile"
-            android:tag="logo">
+            android:layout_marginTop="2dp">
 
             <ImageView
-                android:layout_width="58dp"
-                android:layout_height="58dp"
-                android:layout_gravity="center"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
                 android:contentDescription="@string/app_name"
                 android:scaleType="fitCenter"
-                android:src="@mipmap/ic_launcher_dark" />
+                android:src="@drawable/otp_hub_logo" />
         </FrameLayout>
-
-        <LinearLayout
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_gravity="center_horizontal"
-            android:layout_marginTop="16dp"
-            android:orientation="horizontal">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:letterSpacing="0.02"
-                android:tag="fg"
-                android:text="OTP"
-                android:textColor="@color/tp_text_light"
-                android:textSize="30sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:letterSpacing="0.02"
-                android:tag="accent"
-                android:text=" HUB"
-                android:textColor="@color/tp_orange"
-                android:textSize="30sp"
-                android:textStyle="bold" />
-        </LinearLayout>
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_gravity="center_horizontal"
-            android:layout_marginTop="7dp"
-            android:letterSpacing="0.3"
-            android:tag="muted"
-            android:text="@string/app_tagline"
-            android:textColor="@color/tp_text_muted"
-            android:textSize="9.5sp"
-            android:textStyle="bold" />
 
         <!-- Key card -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="26dp"
+            android:id="@+id/login_key_card"
             android:background="@drawable/bg_card_warm"
             android:orientation="vertical"
             android:padding="14dp"
@@ -229,6 +189,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
+            android:id="@+id/login_steps_card"
             android:background="@drawable/bg_card_warm"
             android:orientation="vertical"
             android:padding="16dp"
@@ -344,6 +305,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
+            android:id="@+id/login_vault_card"
             android:background="@drawable/bg_card_warm"
             android:orientation="vertical"
             android:padding="16dp"
@@ -405,6 +367,7 @@
 
         <!-- Language + theme -->
         <LinearLayout
+            android:id="@+id/login_footer"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
