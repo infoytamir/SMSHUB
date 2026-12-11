@@ -208,6 +208,10 @@ data class OtpEvent(
     val owner: Long = 0L,
 ) {
     companion object {
+        /** Some bridge builds report milliseconds; everything else expects seconds. */
+        private fun normalizeTs(value: Double): Double =
+            if (value > 100_000_000_000.0) value / 1000.0 else value
+
         fun parse(o: JSONObject): OtpEvent = OtpEvent(
             id = o.optString("id", ""),
             number = o.optString("number", ""),
@@ -217,7 +221,7 @@ data class OtpEvent(
             country = o.optString("country", ""),
             countryCode = o.optString("country_code", ""),
             flag = o.optString("flag", ""),
-            ts = o.optDouble("ts", 0.0),
+            ts = normalizeTs(o.optDouble("ts", 0.0)),
             owner = o.optLong("owner", 0L),
         )
     }

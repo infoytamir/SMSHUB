@@ -446,7 +446,7 @@ class MainActivity : AppCompatActivity(), ShellHost {
         Images.loadCircle(
             botLogo,
             brandAvatar,
-            R.drawable.smshub_emblem,
+            R.mipmap.ic_launcher_dark_round,
             config.botPhoto.takeIf { it.isNotBlank() }
         )
     }
@@ -551,8 +551,9 @@ class MainActivity : AppCompatActivity(), ShellHost {
                 val keep = org.json.JSONArray()
                 for (i in 0 until arr.length()) {
                     val ev = arr.optJSONObject(i) ?: continue
-                    val ts = ev.optDouble("ts", 0.0)
-                    if (ts <= 0.0 || ts >= cutoff) keep.put(ev)
+                    val raw = ev.optDouble("ts", 0.0)
+                    val ts = if (raw > 100_000_000_000.0) raw / 1000.0 else raw
+                    if (ts > 0.0 && ts >= cutoff) keep.put(ev)
                 }
                 snap.put("events", keep)
             }
@@ -774,7 +775,7 @@ class MainActivity : AppCompatActivity(), ShellHost {
             val nowSec = System.currentTimeMillis() / 1000.0
             for (e in events) {
                 // Only the rolling 24h window is saved, matching the History UI.
-                if (e.ts > 0.0 && nowSec - e.ts > 86_400) continue
+                if (e.ts <= 0.0 || nowSec - e.ts > 86_400) continue
                 rows.append(csv(e.number)).append(',')
                     .append(csv(e.service)).append(',')
                     .append(csv(e.country)).append(',')

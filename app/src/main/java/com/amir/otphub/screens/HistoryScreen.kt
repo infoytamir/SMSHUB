@@ -64,7 +64,7 @@ class HistoryScreen(private val shell: ShellHost) {
     fun refresh() {
         val now = System.currentTimeMillis() / 1000.0
         val all = shell.events()
-        val within24 = all.filter { it.ts <= 0.0 || now - it.ts <= 86_400 }
+        val within24 = all.filter { it.ts > 0.0 && now - it.ts <= 86_400 }
         val fresh = all.filter { it.ts > 0.0 && now - it.ts <= 60 }
         newCount.text = "${fresh.size}"
         dayCount.text = "${within24.size}"
@@ -93,7 +93,7 @@ class HistoryScreen(private val shell: ShellHost) {
     private fun render() {
         val now = System.currentTimeMillis() / 1000.0
         val all = shell.events()
-            .filter { it.ts <= 0.0 || now - it.ts <= 86_400 }
+            .filter { it.ts > 0.0 && now - it.ts <= 86_400 }
             .sortedByDescending { it.ts }
             .filter { matches(it) }
 
