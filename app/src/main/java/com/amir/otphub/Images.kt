@@ -84,7 +84,13 @@ object Images {
     }
 
     private fun paintLetter(view: ImageView, letter: String?, fallback: Int) {
-        val initial = letter?.trim()?.take(1)?.uppercase().orEmpty()
+        // Handles are often "@username"; the visible initial must skip the @.
+        val initial = letter.orEmpty()
+            .trim()
+            .trimStart('@')
+            .trimStart()
+            .take(1)
+            .uppercase()
         if (initial.isNotBlank()) {
             view.setImageBitmap(letterAvatar(initial, letterColor(letter.orEmpty())))
         } else if (fallback != 0) {

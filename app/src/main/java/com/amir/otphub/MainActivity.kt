@@ -8,6 +8,8 @@ import android.content.pm.PackageManager
 import android.content.res.ColorStateList
 import android.graphics.Color
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.text.Editable
 import android.text.InputType
 import android.text.TextWatcher
@@ -42,6 +44,7 @@ import com.amir.otphub.screens.PaymentScreen
 import com.amir.otphub.screens.ProfileScreen
 import com.amir.otphub.screens.SettingsScreen
 import org.json.JSONObject
+import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -102,6 +105,20 @@ class MainActivity : AppCompatActivity(), ShellHost {
 
     /** True after the first successful load; gates the offline overlay. */
     private var loadedOnce = false
+
+    /** True when a previous snapshot was restored from disk. */
+    private var hasCachedState = false
+    /** Guards against overlapping state requests. */
+    private var stateInFlight = false
+    private var lastRefreshStartMs = 0L
+
+    private val pollHandler = Handler(Looper.getMainLooper())
+    private val pollTask = object : Runnable {
+        override fun run() {
+            refreshState(silent = true)
+            pollHandler.postDelayed(this, 30_000L)
+        }
+    }
 
     private lateinit var offlineOverlay: View
 
@@ -173,8 +190,9 @@ class MainActivity : AppCompatActivity(), ShellHost {
 
         applyTheme(appTheme)
         setConnected(false)
+        restoreCachedState()
         selectTab(TAB_NUMBER)
-        showSkeleton()
+        if (!hasCachedState) showSkeleton()
         refreshAll()
     }
 
@@ -438,7 +456,22 @@ class MainActivity : AppCompatActivity(), ShellHost {
     // ---------------------------------------------------------------------
 
     override fun refreshAll() {
-        if (!loadedOnce) showSkeleton()
+        refreshState(silent = false)
+    }
+
+    /**
+     * Fetches `state`, retries transient network failures and stores a snapshot
+     * so a signed-in user always sees their last known data, even when the
+     * first request fails or the app is reopened offline.
+     */
+    private fun refreshState(silent: Boolean, attempt: Int = 0) {
+        if (attempt == 0) {
+            if (stateInFlight) return
+            lastRefreshStartMs = System.currentTimeMillis()
+            if (!silent && !loadedOnce && !hasCachedState) showSkeleton()
+        }
+        stateInFlight = true
+
         // `state` already carries user + config + active + events, so a single
         // round-trip replaces the old me->state pair (roughly twice as fast).
         // `cat_v` tells the bridge which catalog revision we already hold; when
@@ -446,37 +479,108 @@ class MainActivity : AppCompatActivity(), ShellHost {
         val knownCatV = getSharedPreferences(PortalConfig.PREFS, Context.MODE_PRIVATE)
             .getInt("cat_v", 0)
         BotApi.state(knownCatV, 0) { stateData, stateErr ->
+            stateInFlight = false
+
             if (stateData != null) {
-                val catV = stateData.optInt("cat_v", 0)
-                stateData.optJSONArray("services")?.let { arr ->
-                    services = arr.objects().map { Service.parse(it) }
-                    reconcileSelection()
-                }
-                stateData.optJSONObject("user")?.let { user = User.parse(it) }
-                stateData.optJSONObject("config")?.let { config = AppConfig.parse(it) }
-                active = stateData.optJSONArray("active")?.objects()?.map { ActiveNumber.parse(it) }
-                    ?: emptyList()
-                events = stateData.optJSONArray("events")?.objects()?.map { OtpEvent.parse(it) }
-                    ?: emptyList()
-                loadedOnce = true
-                setConnected(true)
-                // Remember the catalog revision so the next state call can
-                // skip shipping the whole catalog.
-                getSharedPreferences(PortalConfig.PREFS, Context.MODE_PRIVATE).edit()
-                    .putInt("cat_v", catV).apply()
-            } else {
-                if (!loadedOnce) {
-                    setConnected(false)
-                    offlineOverlay.visibility = View.VISIBLE
-                } else if (stateErr != null) {
-                    Ui.toast(this, stateErr)
-                }
+                applyState(stateData)
+                offlineOverlay.visibility = View.GONE
+                hideSkeleton()
+                notifyScreens()
+                if (services.isEmpty()) loadCatalog() else loadBoard(board.mode)
+                return@state
+            }
+
+            // The token was revoked/expired server-side: go back to sign-in
+            // instead of showing an empty shell forever.
+            if (!BotSession.isSignedIn()) {
+                hideSkeleton()
+                Ui.toast(this, "Session expired — sign in again")
+                startActivity(android.content.Intent(this, LoginActivity::class.java))
+                finish()
+                return@state
+            }
+
+            if (attempt < 2 && isTransient(stateErr)) {
+                pollHandler.postDelayed(
+                    { refreshState(silent, attempt + 1) },
+                    1100L * (attempt + 1)
+                )
+                return@state
+            }
+
+            setConnected(false)
+            if (!loadedOnce && !hasCachedState) {
+                offlineOverlay.visibility = View.VISIBLE
+            } else if (!silent && stateErr != null) {
+                Ui.toast(this, stateErr)
             }
             hideSkeleton()
             notifyScreens()
-            if (services.isEmpty()) loadCatalog()
-            else loadBoard(board.mode)
         }
+    }
+
+    /** Applies one successful `state` response to the cached models + UI. */
+    private fun applyState(stateData: JSONObject) {
+        val catV = stateData.optInt("cat_v", 0)
+        stateData.optJSONArray("services")?.let { arr ->
+            services = arr.objects().map { Service.parse(it) }
+            reconcileSelection()
+        }
+        stateData.optJSONObject("user")?.let { user = User.parse(it) }
+        stateData.optJSONObject("config")?.let { config = AppConfig.parse(it) }
+        active = stateData.optJSONArray("active")?.objects()?.map { ActiveNumber.parse(it) }
+            ?: emptyList()
+        events = stateData.optJSONArray("events")?.objects()?.map { OtpEvent.parse(it) }
+            ?: emptyList()
+        loadedOnce = true
+        setConnected(true)
+        getSharedPreferences(PortalConfig.PREFS, Context.MODE_PRIVATE).edit()
+            .putInt("cat_v", catV).apply()
+        cacheState(stateData)
+    }
+
+    /** Writes the user/config/numbers/events snapshot used by [restoreCachedState]. */
+    private fun cacheState(stateData: JSONObject) {
+        try {
+            val snap = JSONObject()
+            stateData.optJSONObject("user")?.let { snap.put("user", it) }
+            stateData.optJSONObject("config")?.let { snap.put("config", it) }
+            stateData.optJSONArray("active")?.let { snap.put("active", it) }
+            stateData.optJSONArray("events")?.let { snap.put("events", it) }
+            File(filesDir, STATE_CACHE).writeText(snap.toString())
+        } catch (_: Throwable) {
+            // A failed cache write must never break the live UI.
+        }
+    }
+
+    /** Paints the last snapshot immediately on launch, before the network call. */
+    private fun restoreCachedState() {
+        try {
+            val file = File(filesDir, STATE_CACHE)
+            if (!file.exists()) return
+            val snap = JSONObject(file.readText())
+            snap.optJSONObject("user")?.let { user = User.parse(it) }
+            snap.optJSONObject("config")?.let { config = AppConfig.parse(it) }
+            snap.optJSONArray("active")?.let {
+                active = it.objects().map { o -> ActiveNumber.parse(o) }
+            }
+            snap.optJSONArray("events")?.let {
+                events = it.objects().map { o -> OtpEvent.parse(o) }
+            }
+            hasCachedState = true
+            notifyScreens()
+        } catch (_: Throwable) {
+            // Corrupt/old cache: ignore it and fall back to the network.
+        }
+    }
+
+    private fun isTransient(error: String?): Boolean {
+        val e = error?.lowercase().orEmpty()
+        return e.contains("timeout") || e.contains("timed out") ||
+            e.contains("unable to resolve") || e.contains("connect") ||
+            e.contains("network") || e.contains("socket") ||
+            e.contains("empty response") || e.contains("http 5") ||
+            e.contains("broken pipe") || e.contains("reset")
     }
 
     private fun loadCatalog() {
@@ -658,7 +762,10 @@ class MainActivity : AppCompatActivity(), ShellHost {
             val rows = StringBuilder()
             rows.append("number,service,country,code,message,time\n")
             val fmt = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US)
+            val nowSec = System.currentTimeMillis() / 1000.0
             for (e in events) {
+                // Only the rolling 24h window is saved, matching the History UI.
+                if (e.ts > 0.0 && nowSec - e.ts > 86_400) continue
                 rows.append(csv(e.number)).append(',')
                     .append(csv(e.service)).append(',')
                     .append(csv(e.country)).append(',')
@@ -667,7 +774,7 @@ class MainActivity : AppCompatActivity(), ShellHost {
                     .append(fmt.format(Date((e.ts * 1000).toLong()))).append('\n')
             }
             val b64 = Base64.encodeToString(rows.toString().toByteArray(Charsets.UTF_8), Base64.NO_WRAP)
-            val name = "smshub-history-${System.currentTimeMillis()}.csv"
+            val name = "otphub-history-24h-${System.currentTimeMillis()}.csv"
             val ok = FileExporter.saveBase64File(this, name, "text/csv", b64)
             Ui.toast(this, if (ok) "Saved $name to Downloads" else "Could not export")
         } catch (t: Throwable) {
@@ -951,6 +1058,21 @@ class MainActivity : AppCompatActivity(), ShellHost {
         // Re-apply the user's avatar whenever the app comes back to the
         // foreground so a newly changed Telegram photo shows up.
         if (::brandAvatar.isInitialized) applyBrand()
+
+        // Keep the account data fresh while the app is visible: an immediate
+        // refresh when it has been a while, then a quiet 30s poll.
+        if (loadedOnce || hasCachedState) {
+            if (System.currentTimeMillis() - lastRefreshStartMs > 20_000L) {
+                refreshState(silent = true)
+            }
+            pollHandler.removeCallbacks(pollTask)
+            pollHandler.postDelayed(pollTask, 30_000L)
+        }
+    }
+
+    override fun onPause() {
+        super.onPause()
+        pollHandler.removeCallbacks(pollTask)
     }
 
     private fun swapLauncherAlias(light: Boolean) {
@@ -985,5 +1107,6 @@ class MainActivity : AppCompatActivity(), ShellHost {
         const val TAB_PAYMENT = 2
         const val TAB_LEADERBOARD = 3
         private const val TAB_SETTINGS = 4
+        private const val STATE_CACHE = "state_cache.json"
     }
 }
