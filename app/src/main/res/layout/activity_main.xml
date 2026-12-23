@@ -759,6 +759,42 @@
                         </LinearLayout>
 
                         <LinearLayout
+                            android:id="@+id/drawer_automation"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:background="?android:attr/selectableItemBackground"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal"
+                            android:paddingHorizontal="14dp"
+                            android:paddingVertical="12dp">
+
+                            <ImageView
+                                android:layout_width="20dp"
+                                android:layout_height="20dp"
+                                android:contentDescription="@string/drawer_automation"
+                                android:src="@drawable/ic_automation"
+                                android:tint="@color/tp_orange" />
+
+                            <TextView
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="14dp"
+                                android:layout_weight="1"
+                                android:text="@string/drawer_automation"
+                                android:textColor="@color/tp_text"
+                                android:textSize="14.5sp" />
+
+                            <ImageView
+                                android:layout_width="16dp"
+                                android:layout_height="16dp"
+                                android:contentDescription="@string/drawer_automation"
+                                android:src="@drawable/ic_chevron_right"
+                                android:tint="#565761" />
+                        </LinearLayout>
+
+                        <LinearLayout
                             android:id="@+id/drawer_bot"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"

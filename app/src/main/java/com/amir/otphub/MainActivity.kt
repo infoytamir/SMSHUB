@@ -37,6 +37,7 @@ import android.widget.TextView
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.WindowCompat
+import com.amir.otphub.screens.AutomationScreen
 import com.amir.otphub.screens.GetNumberScreen
 import com.amir.otphub.screens.HistoryScreen
 import com.amir.otphub.screens.LeaderboardScreen
@@ -94,6 +95,7 @@ class MainActivity : AppCompatActivity(), ShellHost {
     private lateinit var leaderboard: LeaderboardScreen
     private lateinit var settings: SettingsScreen
     private lateinit var profile: ProfileScreen
+    private lateinit var automation: AutomationScreen
 
     private var currentTab = TAB_NUMBER
 
@@ -173,6 +175,7 @@ class MainActivity : AppCompatActivity(), ShellHost {
         leaderboard = LeaderboardScreen(this)
         settings = SettingsScreen(this)
         profile = ProfileScreen(this)
+        automation = AutomationScreen(this)
 
         registerNav()
         findViewById<ImageButton>(R.id.btn_refresh).setOnClickListener { refreshAll() }
@@ -333,6 +336,13 @@ class MainActivity : AppCompatActivity(), ShellHost {
         profile.refresh()
     }
 
+    private fun showAutomation() {
+        content.removeAllViews()
+        content.addView(automation.view)
+        animateScreenIn(automation.view)
+        automation.refresh()
+    }
+
     // ---------------------------------------------------------------------
     // Sidebar drawer
     // ---------------------------------------------------------------------
@@ -359,6 +369,10 @@ class MainActivity : AppCompatActivity(), ShellHost {
         findViewById<View>(R.id.drawer_theme).setOnClickListener {
             closeDrawer()
             toggleTheme()
+        }
+        findViewById<View>(R.id.drawer_automation).setOnClickListener {
+            closeDrawer()
+            showAutomation()
         }
         findViewById<View>(R.id.drawer_bot).setOnClickListener {
             closeDrawer()
@@ -390,7 +404,7 @@ class MainActivity : AppCompatActivity(), ShellHost {
         // Menu rows glide in just behind the panel for a softer entrance.
         val rows = listOf(
             R.id.drawer_profile, R.id.drawer_settings,
-            R.id.drawer_theme, R.id.drawer_bot, R.id.drawer_signout
+            R.id.drawer_theme, R.id.drawer_automation, R.id.drawer_bot, R.id.drawer_signout
         )
         rows.forEachIndexed { index, id ->
             val row = findViewById<View>(id)
@@ -692,6 +706,7 @@ class MainActivity : AppCompatActivity(), ShellHost {
         if (::leaderboard.isInitialized) leaderboard.refresh()
         if (::settings.isInitialized) settings.refresh()
         if (::profile.isInitialized) profile.refresh()
+        if (::automation.isInitialized) automation.refresh()
         if (::drawerName.isInitialized) populateDrawer()
     }
 
@@ -856,6 +871,8 @@ class MainActivity : AppCompatActivity(), ShellHost {
             iconRes = R.drawable.ic_logout,
             danger = true
         ) {
+            if (AutomationState.running) RidaAutomationService.stop(this)
+            CaptchaAlert.stop()
             BotSession.clear()
             startActivity(android.content.Intent(this, LoginActivity::class.java))
             finish()

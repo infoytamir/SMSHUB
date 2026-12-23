@@ -161,4 +161,9 @@
     <string name="drawer_session_label">Session</string>
     <string name="drawer_balance_label">Balance</string>
     <string name="drawer_footer">OTP HUB · Secure OTP Portal</string>
+
+    <!-- Automation -->
+    <string name="drawer_automation">Automation</string>
+    <string name="accessibility_label">OTP HUB Automation</string>
+    <string name="accessibility_description">Rida app me phone number aur OTP screens ko automate karne ke liye OTP HUB ko screen padhne, tap karne aur text type karne ki permission chahiye.</string>
 </resources>

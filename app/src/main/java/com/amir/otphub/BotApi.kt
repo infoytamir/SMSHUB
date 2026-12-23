@@ -185,6 +185,48 @@ object BotApi {
         post(payload.put("action", action).put("token", token), token, cb)
     }
 
+    /** Error raised by [callBlocking] carrying the server's `error` message. */
+    class ApiException(val apiError: String) : Exception(apiError)
+
+    /**
+     * Blocking action call for background workers (the Rida automation
+     * service). Uses the stored [BotSession] token and the same endpoint
+     * fallback as [post], but returns the parsed body directly instead of
+     * hopping to the main thread. Never call this on the main thread.
+     */
+    fun callBlocking(action: String, payload: JSONObject): JSONObject {
+        val token = BotSession.token()
+        if (token.isEmpty()) throw ApiException("Not signed in")
+        val body = JSONObject(payload.toString())
+            .put("action", action)
+            .put("token", token)
+            .toString()
+
+        val endpoints = ArrayList<String>(2)
+        if (PortalConfig.USE_DIRECT_BRIDGE) endpoints.add(PortalConfig.BRIDGE_URL)
+        endpoints.add(apiUrl)
+
+        var result: JSONObject? = null
+        var error: String? = null
+        for (i in endpoints.indices) {
+            val (json, err) = roundTrip(endpoints[i], body)
+            result = json
+            error = err
+            if (json != null) break
+            if (i == endpoints.lastIndex) break
+            if (isReadTimeout(err)) break
+            if (!isTransportError(err)) break
+        }
+
+        val json = result ?: throw ApiException(error ?: "Request failed")
+        if (!json.optBoolean("ok", false)) {
+            val msg = json.optString("error", "Request failed")
+            if (msg == "Session expired") BotSession.clear()
+            throw ApiException(msg)
+        }
+        return json
+    }
+
     // -----------------------------------------------------------------------
     // Transport
     // -----------------------------------------------------------------------
