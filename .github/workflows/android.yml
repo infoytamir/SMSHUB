@@ -20,13 +20,27 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      # Installs the Android SDK (accepted licenses + build-tools/platforms).
+      # GitHub's ubuntu-latest image already ships the Android SDK. Use the
+      # preinstalled copy and only install missing packages, avoiding
+      # setup-android v3's `sdkmanager tools` call (the legacy `tools`
+      # package was removed from the repository, which broke that action).
       - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-
-      # Pin the exact platform/build-tools this project compiles against.
-      - name: Install SDK platform 34
-        run: sdkmanager --install "platforms;android-34" "build-tools;34.0.0" "platform-tools"
+        run: |
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
+          SDKMANAGER="$(command -v sdkmanager || true)"
+          if [ -z "$SDKMANAGER" ]; then
+            SDKMANAGER="$(ls -1 "$SDK_ROOT"/cmdline-tools/*/bin/sdkmanager 2>/dev/null | tail -1 || true)"
+          fi
+          if [ -n "$SDKMANAGER" ]; then
+            yes | "$SDKMANAGER" --licenses >/dev/null 2>&1 || true
+            # Pin the exact platform/build-tools this project compiles against.
+            if [ ! -d "$SDK_ROOT/platforms/android-34" ] || [ ! -d "$SDK_ROOT/build-tools/34.0.0" ]; then
+              "$SDKMANAGER" --install "platforms;android-34" "build-tools;34.0.0" "platform-tools"
+            fi
+          fi
+          echo "$SDK_ROOT/platform-tools" >> "$GITHUB_PATH" || true
 
       # Installs Gradle and puts it on PATH. No gradle-wrapper.jar is needed,
       # which lets this project build without committing the wrapper binary.
