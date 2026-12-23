@@ -21,6 +21,21 @@
             android:paddingHorizontal="4dp"
             android:paddingBottom="8dp">
 
+            <TextView
+                android:id="@+id/auto_header_back"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:clickable="true"
+                android:focusable="true"
+                android:paddingEnd="10dp"
+                android:paddingTop="2dp"
+                android:paddingBottom="2dp"
+                android:text="←"
+                android:textColor="@color/tp_text"
+                android:textSize="22sp"
+                android:textStyle="bold"
+                android:visibility="gone" />
+
             <ImageView
                 android:layout_width="24dp"
                 android:layout_height="24dp"
@@ -50,6 +65,133 @@
                 android:textSize="10.5sp"
                 android:textStyle="bold" />
         </LinearLayout>
+
+        <!-- ============================ APPS LIST PAGE ============================ -->
+        <LinearLayout
+            android:id="@+id/auto_page_apps"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:letterSpacing="0.12"
+                android:text="AUTOMATION APPS"
+                android:textAllCaps="true"
+                android:textColor="@color/tp_muted"
+                android:textSize="10.5sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:text="Auto OTP ke liye app select karein"
+                android:textColor="@color/tp_muted"
+                android:textSize="12sp" />
+
+            <LinearLayout
+                android:id="@+id/auto_app_rida"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:background="@drawable/bg_card"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:padding="14dp">
+
+                <ImageView
+                    android:layout_width="52dp"
+                    android:layout_height="52dp"
+                    android:background="@drawable/bg_icon_tile"
+                    android:contentDescription="Rida"
+                    android:padding="2dp"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/ic_rida" />
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="12dp"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Rida app"
+                        android:textColor="@color/tp_text"
+                        android:textSize="17sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:text="com.ridataxi.rider · Auto OTP verification"
+                        android:textColor="@color/tp_muted"
+                        android:textSize="12sp" />
+
+                    <TextView
+                        android:id="@+id/auto_app_rida_hint"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:text="Tap karein setup aur start ke liye"
+                        android:textColor="@color/tp_orange"
+                        android:textSize="11.5sp" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:gravity="end"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/auto_app_rida_badge"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:background="@drawable/bg_pill"
+                        android:paddingHorizontal="10dp"
+                        android:paddingVertical="5dp"
+                        android:text="READY"
+                        android:textColor="@color/tp_muted"
+                        android:textSize="10sp"
+                        android:textStyle="bold" />
+
+                    <ImageView
+                        android:layout_width="16dp"
+                        android:layout_height="16dp"
+                        android:layout_marginTop="12dp"
+                        android:layout_gravity="end"
+                        android:contentDescription="@null"
+                        android:src="@drawable/ic_chevron_right"
+                        android:tint="#565761" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:lineSpacingExtra="2dp"
+                android:text="Rida app select karne par bot service/group, country aur prefix setup khulega. Automation non-stop numbers leta rahega aur OTP send hone par turant agla number try karega."
+                android:textColor="@color/tp_muted"
+                android:textSize="11.5sp" />
+        </LinearLayout>
+
+        <!-- ============================ RIDA DETAIL PAGE ============================ -->
+        <LinearLayout
+            android:id="@+id/auto_page_detail"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:visibility="gone">
 
         <!-- ============================ RIDA APP ============================ -->
         <LinearLayout
@@ -533,7 +675,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="2dp"
-                        android:text="OTPs"
+                        android:text="Batches"
                         android:textColor="@color/tp_muted"
                         android:textSize="10.5sp" />
                 </LinearLayout>
@@ -605,6 +747,7 @@
                     android:textColor="@color/tp_muted"
                     android:textSize="11sp" />
             </ScrollView>
+        </LinearLayout>
         </LinearLayout>
     </LinearLayout>
 </ScrollView>

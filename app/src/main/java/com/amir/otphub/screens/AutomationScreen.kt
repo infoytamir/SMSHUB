@@ -58,7 +58,13 @@ class AutomationScreen(private val shell: ShellHost) {
     private val prefs = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
     private val handler = Handler(Looper.getMainLooper())
 
+    private val headerBack: TextView = view.findViewById(R.id.auto_header_back)
     private val headerPill: TextView = view.findViewById(R.id.auto_header_pill)
+    private val appsPage: View = view.findViewById(R.id.auto_page_apps)
+    private val detailPage: View = view.findViewById(R.id.auto_page_detail)
+    private val appRidaCard: View = view.findViewById(R.id.auto_app_rida)
+    private val appRidaHint: TextView = view.findViewById(R.id.auto_app_rida_hint)
+    private val appRidaBadge: TextView = view.findViewById(R.id.auto_app_rida_badge)
     private val ridaCard: View = view.findViewById(R.id.auto_rida_card)
     private val ridaHint: TextView = view.findViewById(R.id.auto_rida_hint)
     private val ridaBadge: TextView = view.findViewById(R.id.auto_rida_badge)
@@ -96,6 +102,7 @@ class AutomationScreen(private val shell: ShellHost) {
     private var pickedKey = ""
     private var pickedName = ""
     private var lastLogVersion = -1L
+    private var showingDetail = false
 
     private val ticker = object : Runnable {
         override fun run() {
@@ -119,6 +126,14 @@ class AutomationScreen(private val shell: ShellHost) {
 
         pickServiceBtn.setOnClickListener { openServicePicker() }
         countryRow.setOnClickListener { openCountryPicker() }
+        appRidaCard.setOnClickListener {
+            showingDetail = true
+            refreshUi()
+        }
+        headerBack.setOnClickListener {
+            showingDetail = false
+            refreshUi()
+        }
         ridaCard.setOnClickListener { openCountryPicker() }
         accBtn.setOnClickListener { openAccessibilitySettings() }
         toggle.setOnClickListener { onToggle() }
@@ -162,6 +177,12 @@ class AutomationScreen(private val shell: ShellHost) {
             handler.removeCallbacks(ticker)
             handler.post(ticker)
         }
+    }
+
+    /** Called when Automation is opened from the drawer: always start at the apps list. */
+    fun openAppsList() {
+        showingDetail = false
+        refreshUi()
     }
 
     // ---------------------------------------------------------------------
@@ -236,19 +257,6 @@ class AutomationScreen(private val shell: ShellHost) {
         countryTv.text =
             if (ckey.isNotEmpty() && dial.isNotEmpty()) "$label · +$dial" else label
 
-        val installed = isRidaInstalled()
-        ridaHint.text = when {
-            !installed -> "Rida app install nahi hai — Play Store se install karein"
-            key.isEmpty() -> "Service/group likhein ya stock se chunein"
-            ckey.isEmpty() || dial.isEmpty() ->
-                "Country chunein ya country key + dial + prefix likhein"
-            else -> buildString {
-                append(key).append(" · ").append(label).append(" · +").append(dial)
-                if (prefix.isNotEmpty()) append(" · prefix ").append(prefix)
-            }
-        }
-        ridaHint.setTextColor(Color.parseColor(if (!installed) "#E5533D" else "#F2743F"))
-
         pickServiceBtn.text = if (svc != null) {
             "Stock service: ${svc.name} (${svc.countries.size} countries)"
         } else {
@@ -262,8 +270,33 @@ class AutomationScreen(private val shell: ShellHost) {
         val running = AutomationState.running
         val accOn = isAccessibilityEnabled()
         val key = serviceEt.text.toString().trim()
+        val iso = isoEt.text.toString().trim().uppercase()
         val ckey = countryKeyEt.text.toString().trim()
         val dial = onlyDigits(dialEt.text.toString())
+        val prefix = onlyDigits(prefixEt.text.toString())
+
+        val installed = isRidaInstalled()
+        val label = when {
+            ckey.isNotEmpty() && ckey == pickedKey && pickedName.isNotBlank() -> pickedName
+            ckey.isNotEmpty() -> ckey
+            else -> ""
+        }
+
+        appsPage.visibility = if (showingDetail) View.GONE else View.VISIBLE
+        detailPage.visibility = if (showingDetail) View.VISIBLE else View.GONE
+        headerBack.visibility = if (showingDetail) View.VISIBLE else View.GONE
+
+        ridaHint.text = when {
+            !installed -> "Rida app install nahi hai — Play Store se install karein"
+            key.isEmpty() -> "Service/group likhein ya stock se chunein"
+            ckey.isEmpty() || dial.isEmpty() ->
+                "Country chunein ya country key + dial + prefix likhein"
+            else -> buildString {
+                append(key).append(" · ").append(label).append(" · +").append(dial)
+                if (prefix.isNotEmpty()) append(" · prefix ").append(prefix)
+            }
+        }
+        ridaHint.setTextColor(Color.parseColor(if (!installed) "#E5533D" else "#F2743F"))
 
         accDot.setTextColor(Color.parseColor(if (accOn) "#4CC38A" else "#E5533D"))
         accStatus.text = if (accOn) {
@@ -277,12 +310,47 @@ class AutomationScreen(private val shell: ShellHost) {
         headerPill.setTextColor(Color.parseColor(if (running) "#4CC38A" else "#A6988D"))
 
         val ready = accOn && key.isNotEmpty() && ckey.isNotEmpty() && dial.isNotEmpty()
-        ridaBadge.text = when {
+        val badgeText = when {
             running -> "RUNNING"
             ready -> "READY"
             else -> "SETUP"
         }
-        ridaBadge.setTextColor(Color.parseColor(if (running) "#F2743F" else "#A6988D"))
+        val badgeColor = Color.parseColor(if (running) "#F2743F" else "#A6988D")
+        ridaBadge.text = badgeText
+        ridaBadge.setTextColor(badgeColor)
+        appRidaBadge.text = badgeText
+        appRidaBadge.setTextColor(badgeColor)
+
+        val runDial = onlyDigits(AutomationState.dialCode)
+        if (running) {
+            val live = buildString {
+                if (AutomationState.service.isNotBlank()) append(AutomationState.service)
+                if (AutomationState.country.isNotBlank()) {
+                    if (isNotEmpty()) append(" · ")
+                    append(AutomationState.country)
+                }
+                if (runDial.isNotEmpty()) {
+                    if (isNotEmpty()) append(" · ")
+                    append("+").append(runDial)
+                }
+            }
+            if (live.isNotEmpty()) {
+                ridaHint.text = live
+                ridaHint.setTextColor(Color.parseColor("#F2743F"))
+                appRidaHint.text = live
+                appRidaHint.setTextColor(Color.parseColor("#F2743F"))
+            } else {
+                appRidaHint.text = "Automation chal rahi hai — tap karein"
+                appRidaHint.setTextColor(Color.parseColor("#F2743F"))
+            }
+        } else {
+            appRidaHint.text = when {
+                !installed -> "Rida app install nahi hai"
+                ready -> "Tap karein setup aur start ke liye"
+                else -> "Tap karein setup ke liye"
+            }
+            appRidaHint.setTextColor(Color.parseColor(if (!installed) "#E5533D" else "#F2743F"))
+        }
 
         if (running) {
             toggle.setBackgroundResource(R.drawable.bg_btn_danger)
@@ -295,7 +363,6 @@ class AutomationScreen(private val shell: ShellHost) {
         stageTv.text = AutomationState.stage.ifBlank { "Idle" }
 
         val raw = AutomationState.currentNumber
-        val runDial = onlyDigits(AutomationState.dialCode)
         numberTv.text = when {
             raw.isBlank() -> "—"
             runDial.isNotEmpty() -> buildFullNumber(raw, runDial).first
@@ -324,7 +391,7 @@ class AutomationScreen(private val shell: ShellHost) {
         metaTv.visibility = if (meta.isEmpty()) View.GONE else View.VISIBLE
 
         statNumbers.text = AutomationState.numbersDone.toString()
-        statOtps.text = AutomationState.otpsReceived.toString()
+        statOtps.text = AutomationState.batchesDone.toString()
         statFails.text = AutomationState.failures.toString()
 
         if (AutomationState.logVersion != lastLogVersion) {

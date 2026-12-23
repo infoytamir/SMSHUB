@@ -340,6 +340,7 @@ class MainActivity : AppCompatActivity(), ShellHost {
         content.removeAllViews()
         content.addView(automation.view)
         animateScreenIn(automation.view)
+        automation.openAppsList()
         automation.refresh()
     }
 

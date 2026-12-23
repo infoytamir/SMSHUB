@@ -681,9 +681,9 @@ class RidaFlow(
     }
 
     private fun handleWhatsappTimerAndSend(): Boolean {
-        log("WhatsApp screen — timer wait & Send by SMS")
+        log("WhatsApp screen — Send by SMS button tap")
         var totalWaited = 0L
-        val maxTotal = 90000L
+        val maxTotal = 45000L
         var sendTries = 0
 
         while (totalWaited < maxTotal) {
@@ -692,48 +692,45 @@ class RidaFlow(
                 log("SMS screen confirm ho gayi (via SMS / Check your messages)")
                 return true
             }
-            val remain = parseTimerSeconds(appTxt)
-            if (remain != null) {
-                if (remain > 1) {
-                    log("WhatsApp timer=${remain}s")
-                    sleepMs(1000)
-                    totalWaited += 1000
-                } else {
-                    log("Timer khatam (${remain}s) — Send by SMS tap")
-                    sleepMs(700)
-                    sendTries++
-                    val ok = tapSendBySms(appTxt)
-                    log("Send by SMS tap try $sendTries result=$ok")
-                    sleepMs(1500)
-                    totalWaited += 2200
-
-                    val afterTxt = readAppText(2000)
-                    if (isSmsTxt(afterTxt)) {
-                        log("Send by SMS successful — SMS screen aa gayi")
-                        return true
-                    }
+            if (appTxt.contains("Send by SMS") || appTxt.contains("Resend code")) {
+                // WhatsApp OTP screen: use the bottom "Send by SMS" button
+                // immediately instead of waiting for the countdown timer.
+                sendTries++
+                val ok = tapSendBySms(appTxt)
+                log("Send by SMS tap try $sendTries result=$ok")
+                sleepMs(1400)
+                totalWaited += 1600
+                val afterTxt = readAppText(2000)
+                if (isSmsTxt(afterTxt)) {
+                    log("Send by SMS successful — SMS screen aa gayi")
+                    return true
+                }
+                if (!isWaTxt(afterTxt)) {
+                    log("Screen change hui — state dobara check")
+                    sleepMs(600)
+                    totalWaited += 600
                 }
             } else {
-                if (appTxt.contains("Send by SMS") || appTxt.contains("Resend code")) {
-                    log("No timer text found but Send by SMS maujood — tap")
+                val remain = parseTimerSeconds(appTxt)
+                if (remain != null && remain <= 1) {
                     sendTries++
                     val ok = tapSendBySms(appTxt)
-                    log("Send by SMS tap try $sendTries result=$ok")
-                    sleepMs(1500)
-                    totalWaited += 1700
+                    log("Timer khatam — Send by SMS tap try $sendTries result=$ok")
+                    sleepMs(1400)
+                    totalWaited += 1600
                     val afterTxt = readAppText(2000)
                     if (isSmsTxt(afterTxt)) {
                         log("Send by SMS successful — SMS screen aa gayi")
                         return true
                     }
                 } else {
-                    log("WhatsApp screen par Send by SMS / timer nahi mila — wait")
-                    sleepMs(1200)
-                    totalWaited += 1200
+                    log("Send by SMS button ka wait…")
+                    sleepMs(900)
+                    totalWaited += 900
                 }
             }
         }
-        log("WhatsApp timer/Send by SMS timeout (${maxTotal}ms)")
+        log("Send by SMS timeout (${maxTotal}ms)")
         return false
     }
 

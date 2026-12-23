@@ -146,7 +146,7 @@ class RidaAutomationService : Service() {
 
     private fun runAutomation(cfg: RidaConfig) {
         var finished = false
-        var currentNumber: ActiveNumber? = null
+        var currentNumbers: List<String> = emptyList()
         var watcher: Thread? = null
 
         fun cleanup() {
@@ -158,13 +158,22 @@ class RidaAutomationService : Service() {
                 watcher?.interrupt()
             } catch (_: Throwable) {
             }
-            val num = currentNumber?.number.orEmpty()
-            if (num.isNotEmpty() && BotSession.token().isNotEmpty()) {
-                try {
-                    BotApi.callBlocking("release", JSONObject().put("number", num))
-                    AutomationState.log("Number stock me wapas release ho gaya")
-                } catch (t: Throwable) {
-                    AutomationState.log("Release fail: ${t.message ?: t.javaClass.simpleName}")
+            if (currentNumbers.isNotEmpty() && BotSession.token().isNotEmpty()) {
+                var released = 0
+                for (num in currentNumbers) {
+                    if (num.isBlank()) continue
+                    try {
+                        BotApi.callBlocking("release", JSONObject().put("number", num))
+                        released++
+                    } catch (t: Throwable) {
+                        AutomationState.log("Release fail ($num): ${t.message ?: t.javaClass.simpleName}")
+                    }
+                }
+                if (released > 0) {
+                    AutomationState.log(
+                        if (released == 1) "Number stock me wapas release ho gaya"
+                        else "$released numbers stock me wapas release ho gaye"
+                    )
                 }
             }
             AutomationState.running = false
@@ -210,7 +219,7 @@ class RidaAutomationService : Service() {
             }
 
             var useAssign = true
-            while (active) {
+            loop@ while (active) {
                 AutomationState.stage =
                     if (useAssign) "Bot se number assign ho raha hai…" else "Agla number change ho raha hai…"
                 updateNotification(AutomationState.stage)
@@ -219,10 +228,11 @@ class RidaAutomationService : Service() {
                 var apiError: String? = null
                 try {
                     json = if (useAssign) {
+                        // No explicit qty: respect the bot's own num_req setting,
+                        // so if the bot gives 3 numbers at once the whole batch is used.
                         val p = JSONObject()
                             .put("service", cfg.service)
                             .put("country", cfg.countryKey)
-                            .put("qty", 1)
                         if (cfg.prefix.isNotBlank()) p.put("prefix", cfg.prefix)
                         BotApi.callBlocking("assign", p)
                     } else {
@@ -262,54 +272,70 @@ class RidaAutomationService : Service() {
                     continue
                 }
 
-                val numbers = parseNumbers(json.optJSONArray("numbers"))
-                val num = numbers.firstOrNull { it.number.isNotBlank() }
-                if (num == null) {
+                val batch = parseNumbers(json.optJSONArray("numbers"))
+                    .filter { it.number.isNotBlank() }
+                if (batch.isEmpty()) {
                     AutomationState.log("Bot ne number nahi diya — retry")
                     if (!sleepWhileActive(3000)) break
                     continue
                 }
                 useAssign = false
-                currentNumber = num
-                AutomationState.currentNumber = num.number
-                val (fullDisplay, _) = buildFullNumber(num.number, cfg.dialDigits)
-                AutomationState.stage = "Rida app chal raha hai…"
-                updateNotification("${cfg.service} · $fullDisplay")
-                AutomationState.log("Number mila: $fullDisplay")
+                AutomationState.batchesDone++
+                currentNumbers = batch.map { it.number }
+                val firstFull = buildFullNumber(batch[0].number, cfg.dialDigits).first
+                if (batch.size > 1) {
+                    AutomationState.log("Batch mila: ${batch.size} numbers")
+                    AutomationState.log(
+                        "Numbers: " + batch.joinToString(", ") {
+                            buildFullNumber(it.number, cfg.dialDigits).first
+                        }
+                    )
+                } else {
+                    AutomationState.log("Number mila: $firstFull")
+                }
 
-                val flowStartedAt = System.currentTimeMillis() / 1000.0 - 2.0
-                val result = flow.flow(num.number)
-                if (!active) break
-                when (result) {
-                    is FlowResult.Success -> {
-                        AutomationState.numbersDone++
-                        AutomationState.stage = "OTP ka intezaar…"
-                        updateNotification("${cfg.service} · OTP wait ($fullDisplay)")
-                        AutomationState.log("OTP screen confirm — ab bot par OTP ka wait")
-                        val otp = waitForOtp(cfg, num, flowStartedAt)
-                        if (otp != null) {
-                            AutomationState.otpsReceived++
-                            AutomationState.log("OTP mil gaya: ${otp.otp} · ${otp.number}")
-                            updateNotification("${cfg.service} · OTP: ${otp.otp}")
-                        } else if (active) {
-                            AutomationState.log("OTP timeout — agla number le rahe hain")
+                for ((index, num) in batch.withIndex()) {
+                    if (!active) break
+                    AutomationState.currentNumber = num.number
+                    val (fullDisplay, _) = buildFullNumber(num.number, cfg.dialDigits)
+                    val posLabel = if (batch.size > 1) " (${index + 1}/${batch.size})" else ""
+                    AutomationState.stage = "Rida app chal raha hai…$posLabel"
+                    updateNotification("${cfg.service} · $fullDisplay")
+                    AutomationState.log("=== Number ${index + 1}/${batch.size}: $fullDisplay ===")
+
+                    val result = flow.flow(num.number)
+                    if (!active) break
+                    when (result) {
+                        is FlowResult.Success -> {
+                            AutomationState.numbersDone++
+                            AutomationState.stage = "OTP send ho gaya$posLabel — agla number"
+                            AutomationState.log("OTP send ho gaya$posLabel — OTP wait nahi, agla number")
+                            updateNotification("${cfg.service} · OTP sent$posLabel")
+                            // No OTP wait: move straight to the next number / batch.
+                            if (!sleepWhileActive(250)) break
                         }
-                        if (!sleepWhileActive(1200)) break
-                    }
-                    is FlowResult.Fail -> {
-                        AutomationState.failures++
-                        AutomationState.stage = "Flow fail: ${result.reason}"
-                        AutomationState.log("Flow fail: ${result.reason}")
-                        updateNotification("${cfg.service} · retry")
-                        if (!sleepWhileActive(1500)) break
-                    }
-                    FlowResult.Stopped -> {
-                        if (active && !OtpHubAccessibilityService.isConnected()) {
-                            AutomationState.lastError = "Accessibility service OFF ho gayi"
-                            AutomationState.log("Accessibility service OFF ho gayi — automation rok rahe hain")
+                        is FlowResult.Fail -> {
+                            AutomationState.failures++
+                            AutomationState.stage = "Flow fail: ${result.reason}"
+                            AutomationState.log("Flow fail$posLabel: ${result.reason}")
+                            updateNotification("${cfg.service} · retry")
+                            if (!sleepWhileActive(1000)) break
                         }
-                        break
+                        FlowResult.Stopped -> {
+                            if (active && !OtpHubAccessibilityService.isConnected()) {
+                                AutomationState.lastError = "Accessibility service OFF ho gayi"
+                                AutomationState.log("Accessibility service OFF ho gayi — automation rok rahe hain")
+                            }
+                            break@loop
+                        }
                     }
+                }
+
+                if (active) {
+                    AutomationState.stage = "Numbers change ho rahe hain…"
+                    updateNotification(AutomationState.stage)
+                    AutomationState.log("Batch complete — bot se naye numbers change ho rahe hain")
+                    if (!sleepWhileActive(300)) break
                 }
             }
         } catch (t: Throwable) {
@@ -355,37 +381,6 @@ class RidaAutomationService : Service() {
                 }
             }
         }
-    }
-
-    private fun waitForOtp(cfg: RidaConfig, number: ActiveNumber, sinceSec: Double): OtpEvent? {
-        val (_, local) = buildFullNumber(number.number, cfg.dialDigits)
-        val fullDigits = onlyDigits(cfg.dialDigits) + local
-        val deadline = System.currentTimeMillis() + OTP_WAIT_MS
-        while (active && System.currentTimeMillis() < deadline) {
-            if (!sleepWhileActive(2500)) return null
-            if (!active) return null
-            try {
-                val catV = getSharedPreferences(PortalConfig.PREFS, Context.MODE_PRIVATE)
-                    .getInt("cat_v", 0)
-                val st = BotApi.callBlocking("state", JSONObject().put("cat_v", catV).put("page", 0))
-                val events = st.optJSONArray("events") ?: continue
-                for (i in 0 until events.length()) {
-                    val ev = events.optJSONObject(i) ?: continue
-                    if (ev.optString("otp", "").isBlank()) continue
-                    val evNum = ev.optString("number", "")
-                    if (!digitsTailMatch(evNum, number.number) && !digitsTailMatch(evNum, fullDigits)) continue
-                    var ts = ev.optDouble("ts", 0.0)
-                    if (ts > 100_000_000_000.0) ts /= 1000.0
-                    if (ts + 10.0 < sinceSec) continue
-                    return OtpEvent.parse(ev)
-                }
-            } catch (_: BotApi.ApiException) {
-                if (!active) return null
-            } catch (_: Throwable) {
-                if (!active) return null
-            }
-        }
-        return null
     }
 
     private fun sleepWhileActive(ms: Long): Boolean {
@@ -520,7 +515,6 @@ class RidaAutomationService : Service() {
         const val EXTRA_FLIGHT = "flight"
         const val EXTRA_ALARM = "alarm"
 
-        private const val OTP_WAIT_MS = 75_000L
         private const val LOCK_TIMEOUT_MS = 6 * 60 * 60 * 1000L
 
         fun start(context: Context, cfg: RidaConfig) {

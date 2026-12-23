@@ -19,6 +19,7 @@ object AutomationState {
     @Volatile var country: String = ""
     @Volatile var dialCode: String = ""
     @Volatile var numbersDone: Int = 0
+    @Volatile var batchesDone: Int = 0
     @Volatile var otpsReceived: Int = 0
     @Volatile var failures: Int = 0
     @Volatile var lastError: String = ""
@@ -38,6 +39,7 @@ object AutomationState {
         this.country = country
         this.dialCode = dialCode
         numbersDone = 0
+        batchesDone = 0
         otpsReceived = 0
         failures = 0
         lastError = ""
